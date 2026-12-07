@@ -2,7 +2,6 @@ package com.ucam.focus.di
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.hardware.SensorManager
 import androidx.room.Room
 import com.ucam.focus.data.local.AppDatabase
 import com.ucam.focus.data.local.dao.AsignaturaDao
@@ -33,9 +32,4 @@ object DatabaseModule {
     @Singleton
     fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences =
         context.getSharedPreferences("focus_prefs", Context.MODE_PRIVATE)
-
-    @Provides
-    @Singleton
-    fun provideSensorManager(@ApplicationContext context: Context): SensorManager =
-        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 }

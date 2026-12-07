@@ -28,6 +28,7 @@ import com.ucam.focus.ui.screens.detalle.DetalleScreen
 import com.ucam.focus.ui.screens.inicio.InicioScreen
 import com.ucam.focus.ui.screens.login.LoginScreen
 import com.ucam.focus.ui.screens.registro.RegistroScreen
+import com.ucam.focus.ui.screens.sesion.SesionScreen
 
 /**
  * Navegación de toda la app (Navigation 3, Tema 3.2).
@@ -79,7 +80,9 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
                     onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
                 )
             }
-            entry<Sesion> { clave -> Provisional("Sesión ${clave.asignaturaId}") }
+            entry<Sesion> { clave ->
+                SesionScreen(asignaturaId = clave.asignaturaId, onSalir = { backStack.removeLastOrNull() })
+            }
             entry<Perfil> { Provisional("Perfil") }
         },
     )
