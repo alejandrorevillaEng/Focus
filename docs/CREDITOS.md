@@ -1,6 +1,6 @@
-# Créditos de imágenes y modelos
+# Créditos de imágenes, modelos y sonido
 
-Todo el material gráfico es de uso libre.
+Todo el material gráfico es de uso libre. El sonido es propio.
 
 | Qué | Dónde se usa | Origen | Licencia |
 |---|---|---|---|
@@ -12,3 +12,7 @@ Todo el material gráfico es de uso libre.
 | Modelo *Stationery Supplies* (Mateusz Sadek) | Lápiz de la mesa | [Poly Haven](https://polyhaven.com/a/stationery_supplies) | CC0 |
 
 La escena de la mesa (`sesion_*.webp`) se montó y renderizó en Blender.
+
+El sonido de aviso (`res/raw/campana.wav`) es una campana sintetizada para la app: dos notas con armónicos y caída suave. No viene de ningún banco de sonidos.
+
+Las letras son las del sistema (Roboto).
