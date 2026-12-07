@@ -63,6 +63,7 @@ fun BotonRedondo(
     modifier: Modifier = Modifier,
     tamano: Dp = 44.dp,
     fondo: Color = Tinta,
+    tinte: Color = Blanco,
 ) {
     Box(
         modifier
@@ -71,7 +72,7 @@ fun BotonRedondo(
             .background(fondo)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icono, contentDescription = descripcion, tint = Blanco, modifier = Modifier.size(20.dp)) }
+    ) { Icon(icono, contentDescription = descripcion, tint = tinte, modifier = Modifier.size(20.dp)) }
 }
 
 /** Círculo negro con icono, solo decorativo (no se puede pulsar). */

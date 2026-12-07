@@ -40,6 +40,13 @@ data class AjustesPomodoro(
         Fase.DESCANSO_CORTO -> minDescansoCorto
         Fase.DESCANSO_LARGO -> minDescansoLargo
     }
+
+    /** Lo que se puede elegir en el perfil: estudio 5–60, descanso corto 1–15, largo 5–30 minutos. */
+    fun limitado(): AjustesPomodoro = copy(
+        minEstudio = minEstudio.coerceIn(5, 60),
+        minDescansoCorto = minDescansoCorto.coerceIn(1, 15),
+        minDescansoLargo = minDescansoLargo.coerceIn(5, 30),
+    )
 }
 
 /** Estado del temporizador en un momento dado (ver ReglasPomodoro). */

@@ -1,19 +1,9 @@
 package com.ucam.focus.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -21,12 +11,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.ucam.focus.ui.components.Cristal
-import com.ucam.focus.ui.components.FondoFoto
-import com.ucam.focus.ui.components.rememberFondo
 import com.ucam.focus.ui.screens.detalle.DetalleScreen
 import com.ucam.focus.ui.screens.inicio.InicioScreen
 import com.ucam.focus.ui.screens.login.LoginScreen
+import com.ucam.focus.ui.screens.perfil.PerfilScreen
 import com.ucam.focus.ui.screens.registro.RegistroScreen
 import com.ucam.focus.ui.screens.sesion.SesionScreen
 
@@ -83,7 +71,13 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
             entry<Sesion> { clave ->
                 SesionScreen(asignaturaId = clave.asignaturaId, onSalir = { backStack.removeLastOrNull() })
             }
-            entry<Perfil> { Provisional("Perfil") }
+            entry<Perfil> {
+                PerfilScreen(
+                    usarRail = usarRail,
+                    onInicio = { backStack.reemplazarPor(Inicio) },
+                    onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
+                )
+            }
         },
     )
 }
@@ -92,19 +86,4 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
 private fun NavBackStack<NavKey>.reemplazarPor(vararg destinos: NavKey) {
     clear()
     addAll(destinos)
-}
-
-/** Pantalla de relleno hasta tener las de verdad (fases 6 a 8). */
-@Composable
-private fun Provisional(nombre: String) {
-    FondoFoto(rememberFondo()) {
-        Column(
-            Modifier.safeDrawingPadding().padding(20.dp).align(Alignment.BottomCenter),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Cristal(Modifier.fillMaxWidth()) {
-                Text(nombre, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
-            }
-        }
-    }
 }

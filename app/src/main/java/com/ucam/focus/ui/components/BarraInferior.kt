@@ -40,7 +40,7 @@ fun BarraInferior(
                 fondo = if (actual == Pestana.INICIO) Blanco.copy(alpha = 0.22f) else Tinta,
             )
             if (vertical) {
-                BotonRedondo(Icons.Rounded.PlayArrow, "Estudiar", onClick = onEstudiar, fondo = Blanco.copy(alpha = 0.9f))
+                BotonRedondo(Icons.Rounded.PlayArrow, "Estudiar", onClick = onEstudiar, fondo = Blanco, tinte = Tinta)
             } else {
                 BotonBlanco("Estudiar", Icons.Rounded.PlayArrow, onClick = onEstudiar, modifier = Modifier.padding(horizontal = 2.dp))
             }
