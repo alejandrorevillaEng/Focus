@@ -2,6 +2,7 @@ package com.ucam.focus.ui.screens.sesion
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ucam.focus.avisos.Avisos
 import com.ucam.focus.data.preferencias.Preferencias
 import com.ucam.focus.data.repository.AsignaturaRepository
 import com.ucam.focus.data.repository.SesionRepository
@@ -62,6 +63,7 @@ class SesionViewModel @Inject constructor(
     asignaturas: AsignaturaRepository,
     private val sesiones: SesionRepository,
     preferencias: Preferencias,
+    private val avisos: Avisos,
 ) : ViewModel() {
 
     private val ajustes: AjustesPomodoro = preferencias.ajustes.value
@@ -72,6 +74,7 @@ class SesionViewModel @Inject constructor(
     private var bocaAbajo = false
     private var inicio: Long? = null
     private var guardada = false
+    private var nombreAsignatura = ""
 
     fun cargar(id: Long) {
         asignaturaId.value = id
@@ -82,6 +85,7 @@ class SesionViewModel @Inject constructor(
         .map { it?.nombre.orEmpty() }
 
     val estado: StateFlow<SesionEstado> = combine(nombre, pomodoro, ahora) { nombre, p, t ->
+        nombreAsignatura = nombre
         aEstado(nombre, p, t)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SesionEstado(restanteMs = ajustes.duracionMs(Fase.ESTUDIO)))
 
@@ -103,8 +107,10 @@ class SesionViewModel @Inject constructor(
         if (actual.fase != Fase.ESTUDIO) return
         pomodoro.value = if (abajo) {
             if (inicio == null) inicio = t
+            avisos.quitarAvisoLevantado()
             ReglasPomodoro.arrancar(actual, t)
         } else {
+            if (actual.corriendo) avisos.movilLevantado(nombreAsignatura)
             ReglasPomodoro.parar(actual, t, porLevantar = true)
         }
         ahora.value = t
@@ -120,6 +126,9 @@ class SesionViewModel @Inject constructor(
         }
         pomodoro.value = nuevo
         ahora.value = t
+        if (avance.terminoFase) {
+            avisos.faseTerminada(nuevo.fase, (ajustes.duracionMs(nuevo.fase) / 60_000L).toInt(), nombreAsignatura)
+        }
     }
 
     /**
@@ -131,6 +140,7 @@ class SesionViewModel @Inject constructor(
         val empezo = inicio
         val t = System.currentTimeMillis()
         val final = pomodoro.value
+        avisos.quitarTodo()
         val minutos = ReglasPomodoro.minutosEstudiados(final, t)
         if (guardada || id == null || empezo == null || minutos < 1) {
             alTerminar()
@@ -148,6 +158,10 @@ class SesionViewModel @Inject constructor(
             )
             alTerminar()
         }
+    }
+
+    override fun onCleared() {
+        avisos.quitarTodo()
     }
 
     private fun aEstado(nombre: String, p: EstadoPomodoro, t: Long): SesionEstado {

@@ -1,6 +1,11 @@
 package com.ucam.focus.ui.screens.sesion
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
@@ -50,7 +55,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +98,27 @@ fun SesionScreen(
     val hayAcelerometro = rememberHayAcelerometro()
     var demoBocaAbajo by rememberSaveable { mutableStateOf(false) }
 
+    // Permiso de notificaciones (Android 13+): se pide al empezar la primera sesión.
+    // Si se deniega, la sesión funciona igual, pero solo con sonido y vibración.
+    val context = LocalContext.current
+    val necesitaPermiso = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    var conPermiso by remember {
+        mutableStateOf(
+            !necesitaPermiso || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    var permisoPedido by rememberSaveable { mutableStateOf(false) }
+    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        conPermiso = concedido
+    }
+    LaunchedEffect(Unit) {
+        if (necesitaPermiso && !conPermiso && !permisoPedido) {
+            permisoPedido = true
+            pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     MantenerPantallaEncendida()
     if (hayAcelerometro) {
         DetectorBocaAbajo(onCambio = viewModel::cambiarBocaAbajo)
@@ -126,7 +154,7 @@ fun SesionScreen(
                         Reloj(estado)
                     }
                     Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom)) {
-                        Avisos(estado, demo, demoBocaAbajo)
+                        Avisos(estado, demo, demoBocaAbajo, conPermiso)
                         DeslizarParaTerminar(onTerminar = terminar)
                     }
                 }
@@ -138,7 +166,7 @@ fun SesionScreen(
                     Cabecera(estado, onVolver = terminar)
                     Reloj(estado)
                     Spacer(Modifier.weight(1f))
-                    Avisos(estado, demo, demoBocaAbajo)
+                    Avisos(estado, demo, demoBocaAbajo, conPermiso)
                     DeslizarParaTerminar(onTerminar = terminar)
                 }
             }
@@ -200,9 +228,9 @@ private fun textoEstado(estado: SesionEstado): String = when (estado.momento) {
     Momento.ESPERANDO -> if (estado.pomodorosHechos == 0) "Pon el móvil boca abajo" else "Descanso terminado"
 }
 
-/** Aviso de pausa (en coral), ayuda para empezar y botón del modo demo. */
+/** Aviso de pausa (en coral), ayuda para empezar, aviso de permiso y botón del modo demo. */
 @Composable
-private fun Avisos(estado: SesionEstado, demo: (() -> Unit)?, demoBocaAbajo: Boolean) {
+private fun Avisos(estado: SesionEstado, demo: (() -> Unit)?, demoBocaAbajo: Boolean, conPermiso: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AnimatedVisibility(
             visible = estado.momento == Momento.PAUSA,
@@ -222,6 +250,16 @@ private fun Avisos(estado: SesionEstado, demo: (() -> Unit)?, demoBocaAbajo: Boo
                     )
                 }
             }
+        }
+
+        if (!conPermiso && estado.momento == Momento.ESPERANDO) {
+            Text(
+                "Sin permiso de notificaciones: al acabar cada fase solo sonará y vibrará.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Blanco.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         if (demo != null) {
