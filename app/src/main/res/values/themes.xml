@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Focus" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+
+    <!-- Pantalla de arranque (SplashScreen API) -->
+    <style name="Theme.Focus.Arranque" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/marca</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Focus</item>
+    </style>
+</resources>
