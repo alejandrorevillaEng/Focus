@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +32,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -102,6 +104,7 @@ fun Cristal(
     modifier: Modifier = Modifier,
     forma: Shape = RoundedCornerShape(24.dp),
     oscuro: Boolean = false,
+    onClick: (() -> Unit)? = null,
     contenido: @Composable BoxScope.() -> Unit,
 ) {
     val fondo = LocalFondo.current
@@ -116,7 +119,9 @@ fun Cristal(
         modifier
             .onGloballyPositioned { posicion = it.positionInRoot() }
             .clip(forma)
-            .border(1.dp, if (oscuro) BordeCristalOscuro else BordeCristal, forma),
+            .border(1.dp, if (oscuro) BordeCristalOscuro else BordeCristal, forma)
+            // El clic va después del recorte para que el efecto al pulsar respete las esquinas.
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
     ) {
         if (fondo != null && hayDesenfoque) {
             Box(

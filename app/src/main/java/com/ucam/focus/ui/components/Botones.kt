@@ -74,6 +74,14 @@ fun BotonRedondo(
     ) { Icon(icono, contentDescription = descripcion, tint = Blanco, modifier = Modifier.size(20.dp)) }
 }
 
+/** Círculo negro con icono, solo decorativo (no se puede pulsar). */
+@Composable
+fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, tamano: Dp = 44.dp) {
+    Box(modifier.size(tamano).clip(CircleShape).background(Tinta), contentAlignment = Alignment.Center) {
+        Icon(icono, contentDescription = null, tint = Blanco, modifier = Modifier.size(tamano * 0.5f))
+    }
+}
+
 /**
  * Barritas de progreso: [total] rayitas y se rellenan en blanco según [progreso] (0 a 1).
  */

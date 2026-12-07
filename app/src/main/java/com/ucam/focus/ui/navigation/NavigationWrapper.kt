@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -23,6 +24,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.ucam.focus.ui.components.Cristal
 import com.ucam.focus.ui.components.FondoFoto
 import com.ucam.focus.ui.components.rememberFondo
+import com.ucam.focus.ui.screens.detalle.DetalleScreen
+import com.ucam.focus.ui.screens.inicio.InicioScreen
 import com.ucam.focus.ui.screens.login.LoginScreen
 import com.ucam.focus.ui.screens.registro.RegistroScreen
 
@@ -30,10 +33,18 @@ import com.ucam.focus.ui.screens.registro.RegistroScreen
  * Navegación de toda la app (Navigation 3, Tema 3.2).
  * - La pila (backStack) es nuestra: navegar = backStack.add(destino), volver = removeLastOrNull().
  * - Las pantallas no conocen la navegación: reciben lambdas.
+ * - Detalle y Sesion reciben un parámetro: el id de la asignatura.
  */
 @Composable
 fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass) {
     val backStack = rememberNavBackStack(if (sesionIniciada) Inicio else Login)
+    val ancho = windowSizeClass.widthSizeClass
+    val usarRail = ancho != WindowWidthSizeClass.Compact
+    val columnas = when (ancho) {
+        WindowWidthSizeClass.Compact -> 2
+        WindowWidthSizeClass.Medium -> 3
+        else -> 4
+    }
 
     // Al entrar o registrarse se va a Inicio; al cerrar sesión, de vuelta al Login.
     LaunchedEffect(sesionIniciada) {
@@ -52,8 +63,22 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
         entryProvider = entryProvider {
             entry<Login> { LoginScreen(onIrARegistro = { backStack.add(Registro) }) }
             entry<Registro> { RegistroScreen(onVolver = { backStack.removeLastOrNull() }) }
-            entry<Inicio> { Provisional("Inicio") }
-            entry<Detalle> { clave -> Provisional("Detalle ${clave.asignaturaId}") }
+            entry<Inicio> {
+                InicioScreen(
+                    columnas = columnas,
+                    usarRail = usarRail,
+                    onAbrirAsignatura = { id -> backStack.add(Detalle(asignaturaId = id)) },
+                    onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
+                    onAbrirPerfil = { backStack.reemplazarPor(Inicio, Perfil) },
+                )
+            }
+            entry<Detalle> { clave ->
+                DetalleScreen(
+                    asignaturaId = clave.asignaturaId,
+                    onVolver = { backStack.removeLastOrNull() },
+                    onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
+                )
+            }
             entry<Sesion> { clave -> Provisional("Sesión ${clave.asignaturaId}") }
             entry<Perfil> { Provisional("Perfil") }
         },
@@ -66,7 +91,7 @@ private fun NavBackStack<NavKey>.reemplazarPor(vararg destinos: NavKey) {
     addAll(destinos)
 }
 
-/** Pantalla de relleno hasta tener las de verdad (fases 5 a 8). */
+/** Pantalla de relleno hasta tener las de verdad (fases 6 a 8). */
 @Composable
 private fun Provisional(nombre: String) {
     FondoFoto(rememberFondo()) {
