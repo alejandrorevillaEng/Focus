@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.ucam.focus.domain.reglas.ReglasEstadisticas
 import com.ucam.focus.ui.theme.BarraVacia
 import com.ucam.focus.ui.theme.Blanco
+import com.ucam.focus.ui.theme.Figtree
 import java.time.LocalDate
 import java.time.format.TextStyle as EstiloFecha
 import java.util.Locale
@@ -42,8 +43,8 @@ fun GraficoSemana(minutos: List<Int>, hoy: LocalDate, modifier: Modifier = Modif
     val dias = minutos.indices.map { hoy.minusDays((minutos.size - 1 - it).toLong()) }
     val maximo = maxOf(minutos.maxOrNull() ?: 0, 30) // al menos media hora de escala
     val media = if (minutos.isEmpty()) 0f else minutos.sum().toFloat() / minutos.size
-    val estiloDia = TextStyle(color = Blanco.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    val estiloValor = TextStyle(color = Blanco, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    val estiloDia = TextStyle(fontFamily = Figtree, color = Blanco.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val estiloValor = TextStyle(fontFamily = Figtree, color = Blanco, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     val resumen = dias.zip(minutos).joinToString { (d, m) ->
         "${d.dayOfWeek.getDisplayName(EstiloFecha.FULL, Locale.forLanguageTag("es"))} ${ReglasEstadisticas.formatoDuracion(m)}"
     }

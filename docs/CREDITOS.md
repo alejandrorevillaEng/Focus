@@ -1,4 +1,4 @@
-# Créditos de imágenes, modelos y sonido
+# Créditos de imágenes, modelos, letras y sonido
 
 Todo el material gráfico es de uso libre. El sonido es propio.
 
@@ -15,4 +15,9 @@ La escena de la mesa (`sesion_*.webp`) se montó y renderizó en Blender.
 
 El sonido de aviso (`res/raw/campana.wav`) es una campana sintetizada para la app: dos notas con armónicos y caída suave. No viene de ningún banco de sonidos.
 
-Las letras son las del sistema (Roboto).
+## Letras
+
+| Letra | Dónde se usa | Origen | Licencia |
+|---|---|---|---|
+| *Bricolage Grotesque* (Ateliertriay) | Títulos y números grandes (`res/font/bricolage_grotesque.ttf`) | [Google Fonts](https://fonts.google.com/specimen/Bricolage+Grotesque) | [SIL Open Font License 1.1](licencias/OFL-BricolageGrotesque.txt) |
+| *Figtree* (Erik Kennedy) | Texto, botones y etiquetas (`res/font/figtree.ttf`) | [Google Fonts](https://fonts.google.com/specimen/Figtree) | [SIL Open Font License 1.1](licencias/OFL-Figtree.txt) |

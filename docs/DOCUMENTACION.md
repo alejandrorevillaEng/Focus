@@ -57,6 +57,7 @@ flowchart LR
 - **Paneles de cristal esmerilado** encima de la foto. Material 3 con tema oscuro propio.
 - **Colores:** todo en blanco (botones, barras y puntos de estado) y coral suave `#FF8A8A` solo para las alertas.
 - **Iconos 3D** para las asignaturas y los logros.
+- **Letras:** Bricolage Grotesque para títulos y números grandes, y Figtree para el texto. Son fuentes variables: un solo archivo con todos los grosores.
 - **Pantalla de sesión:** una mesa con el móvil boca abajo, montada y renderizada en Blender con modelos libres. Al levantarlo, la escena cambia y se apaga.
 
 ### Diseño adaptativo
@@ -220,4 +221,4 @@ Todo el código se ha revisado, compilado y probado en el emulador.
 
 ## Créditos
 
-Ver [CREDITOS.md](CREDITOS.md). Las fotos (Unsplash), los iconos 3D (3dicons) y los modelos y texturas (Poly Haven) son de uso libre. La campana de aviso es un sonido sintetizado para la app.
+Ver [CREDITOS.md](CREDITOS.md). Las fotos (Unsplash), los iconos 3D (3dicons), los modelos y texturas (Poly Haven) y las letras (Google Fonts, licencia OFL) son de uso libre. La campana de aviso es un sonido sintetizado para la app.
