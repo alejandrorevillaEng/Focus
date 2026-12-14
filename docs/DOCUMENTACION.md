@@ -2,7 +2,7 @@
 
 **Asignatura:** Aplicaciones para dispositivos móviles (UCAM)
 **Autor:** Alejandro Revilla Blanco
-**Repositorio:** _(pendiente: enlace de GitHub)_
+**Repositorio:** https://github.com/alejandrorevillaEng/Focus
 
 > Borrador. Revisa y completa los apartados marcados como *pendiente* antes de pasarlo a PDF.
 
