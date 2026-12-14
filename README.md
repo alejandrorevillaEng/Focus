@@ -96,6 +96,11 @@ Tests unitarios:
 
 - [Documentación de la práctica](docs/DOCUMENTACION.md)
 - [Créditos de imágenes y modelos](docs/CREDITOS.md)
+- [Cómo continuar el proyecto (equipo)](CONTRIBUTING.md)
+
+## Licencia
+
+Código bajo licencia MIT (ver [LICENSE](LICENSE)). Las fuentes y las imágenes tienen sus propias licencias libres, detalladas en [docs/CREDITOS.md](docs/CREDITOS.md).
 
 ## Autor
 
