@@ -35,9 +35,11 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +70,7 @@ import com.ucam.focus.ui.theme.Coral
 import com.ucam.focus.ui.theme.LavandaClara
 import com.ucam.focus.ui.theme.SuperficieSecundaria
 import com.ucam.focus.ui.theme.TextoSecundario
+import com.ucam.focus.ui.theme.Tinta
 import java.time.LocalTime
 
 @Composable
@@ -82,6 +85,7 @@ fun InicioScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var creando by rememberSaveable { mutableStateOf(false) }
+    var mostrandoNotificaciones by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(abrirDialogoInicial) { if (abrirDialogoInicial) creando = true }
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val span = columnas.coerceAtLeast(1)
@@ -99,7 +103,7 @@ fun InicioScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(span = { GridItemSpan(span) }) { Cabecera(estado.nombre, onAbrirPerfil) }
+            item(span = { GridItemSpan(span) }) { Cabecera(estado.nombre, onAbrirPerfil) { mostrandoNotificaciones = true } }
             item(span = { GridItemSpan(span) }) { ResumenHero(estado) }
             item(span = { GridItemSpan(span) }) {
                 Row(
@@ -180,10 +184,23 @@ fun InicioScreen(
         onGuardar = { viewModel.crearAsignatura(it); creando = false },
         onCancelar = { creando = false },
     )
+
+    if (mostrandoNotificaciones) {
+        AlertDialog(
+            onDismissRequest = { mostrandoNotificaciones = false },
+            containerColor = Tinta.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Notificaciones y avisos", color = Blanco) },
+            text = { Text("Tus rachas y avisos de pomodoro están al día. Recibirás alertas y recordatorios al completar cada sesión o fase de descanso.", color = TextoSecundario) },
+            confirmButton = {
+                TextButton(onClick = { mostrandoNotificaciones = false }) { Text("Entendido", color = Coral) }
+            },
+        )
+    }
 }
 
 @Composable
-private fun Cabecera(nombre: String, onAbrirPerfil: () -> Unit) {
+private fun Cabecera(nombre: String, onAbrirPerfil: () -> Unit, onAbrirNotificaciones: () -> Unit) {
     val saludo = when (LocalTime.now().hour) {
         in 6..13 -> "Buenos días"
         in 14..20 -> "Buenas tardes"
@@ -197,7 +214,8 @@ private fun Cabecera(nombre: String, onAbrirPerfil: () -> Unit) {
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(SuperficieSecundaria),
+                        .background(SuperficieSecundaria)
+                        .clickable(onClick = onAbrirNotificaciones),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Notifications, contentDescription = "Notificaciones", tint = Blanco, modifier = Modifier.size(20.dp))

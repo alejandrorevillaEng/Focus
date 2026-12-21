@@ -40,11 +40,13 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +78,7 @@ import com.ucam.focus.ui.theme.Coral
 import com.ucam.focus.ui.theme.LavandaClara
 import com.ucam.focus.ui.theme.SuperficieSecundaria
 import com.ucam.focus.ui.theme.TextoSecundario
+import com.ucam.focus.ui.theme.Tinta
 
 @Composable
 fun PerfilScreen(
@@ -88,6 +91,8 @@ fun PerfilScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var borrando by rememberSaveable { mutableStateOf(false) }
+    var mostrandoPreferencias by rememberSaveable { mutableStateOf(false) }
+    var mostrandoCuentaDialogo by rememberSaveable { mutableStateOf(false) }
     val margenes = WindowInsets.safeDrawing.asPaddingValues()
 
     FondoFoto(rememberFondo()) {
@@ -120,8 +125,14 @@ fun PerfilScreen(
                                 HeroActividad(estado)
                             }
                             ColumnaScroll(Modifier.weight(1f), relleno.sinInicio()) {
-                                ListaOpcionesAcceso(onAbrirAjustes)
-                                Cuenta(viewModel::cerrarSesion) { borrando = true }
+                                ListaOpcionesAcceso(onAbrirAjustes, { mostrandoPreferencias = true }, { mostrandoCuentaDialogo = true })
+                                Cuenta(
+                                    tieneDatosDemo = estado.tieneDatosDemo,
+                                    onSimularDemo = viewModel::simularDatosDePrueba,
+                                    onEliminarDemo = viewModel::eliminarDatosDePrueba,
+                                    onCerrarSesion = viewModel::cerrarSesion,
+                                    onBorrar = { borrando = true },
+                                )
                             }
                         }
                     } else {
@@ -129,8 +140,14 @@ fun PerfilScreen(
                             CabeceraPerfil(estado.nombre, estado.email, onAbrirAjustes)
                             CuadriculaLogros(estado)
                             HeroActividad(estado)
-                            ListaOpcionesAcceso(onAbrirAjustes)
-                            Cuenta(viewModel::cerrarSesion) { borrando = true }
+                            ListaOpcionesAcceso(onAbrirAjustes, { mostrandoPreferencias = true }, { mostrandoCuentaDialogo = true })
+                            Cuenta(
+                                tieneDatosDemo = estado.tieneDatosDemo,
+                                onSimularDemo = viewModel::simularDatosDePrueba,
+                                onEliminarDemo = viewModel::eliminarDatosDePrueba,
+                                onCerrarSesion = viewModel::cerrarSesion,
+                                onBorrar = { borrando = true },
+                            )
                         }
                     }
                 }
@@ -155,6 +172,32 @@ fun PerfilScreen(
         onBorrar = { borrando = false; viewModel.borrarCuenta() },
         onCancelar = { borrando = false },
     )
+
+    if (mostrandoPreferencias) {
+        AlertDialog(
+            onDismissRequest = { mostrandoPreferencias = false },
+            containerColor = Tinta.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Preferencias", color = Blanco) },
+            text = { Text("Las notificaciones, sonidos de campana y vibración al terminar los pomodoros están configurados para mantener tu concentración al máximo.", color = TextoSecundario) },
+            confirmButton = {
+                TextButton(onClick = { mostrandoPreferencias = false }) { Text("Entendido", color = Coral) }
+            },
+        )
+    }
+
+    if (mostrandoCuentaDialogo) {
+        AlertDialog(
+            onDismissRequest = { mostrandoCuentaDialogo = false },
+            containerColor = Tinta.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Configuración de cuenta", color = Blanco) },
+            text = { Text("Usuario actual: ${estado.nombre}\nCorreo: ${estado.email}\nTus datos de estudio se almacenan de forma segura localmente.", color = TextoSecundario) },
+            confirmButton = {
+                TextButton(onClick = { mostrandoCuentaDialogo = false }) { Text("Cerrar", color = Coral) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -282,7 +325,11 @@ private fun HeroActividad(estado: PerfilEstado) {
 }
 
 @Composable
-private fun ListaOpcionesAcceso(onAbrirAjustes: () -> Unit) {
+private fun ListaOpcionesAcceso(
+    onAbrirAjustes: () -> Unit,
+    onAbrirPreferencias: () -> Unit,
+    onAbrirCuenta: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TarjetaOpcion(
             icono = Icons.Rounded.Settings,
@@ -294,13 +341,13 @@ private fun ListaOpcionesAcceso(onAbrirAjustes: () -> Unit) {
             icono = Icons.Rounded.Tune,
             titulo = "Preferencias",
             subtitulo = "Notificaciones, sonidos y vibración",
-            onClick = {},
+            onClick = onAbrirPreferencias,
         )
         TarjetaOpcion(
             icono = Icons.Rounded.ManageAccounts,
             titulo = "Configuración de cuenta",
             subtitulo = "Gestión de perfil y credenciales",
-            onClick = {},
+            onClick = onAbrirCuenta,
         )
     }
 }
@@ -337,10 +384,39 @@ private fun TarjetaOpcion(
 }
 
 @Composable
-private fun Cuenta(onCerrarSesion: () -> Unit, onBorrar: () -> Unit) {
+private fun Cuenta(
+    tieneDatosDemo: Boolean,
+    onSimularDemo: () -> Unit,
+    onEliminarDemo: () -> Unit,
+    onCerrarSesion: () -> Unit,
+    onBorrar: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Cuenta", style = MaterialTheme.typography.titleLarge, color = Blanco)
         BotonBlanco("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, onClick = onCerrarSesion)
+        if (tieneDatosDemo) {
+            Text(
+                "Eliminar datos demo",
+                color = Color(0xFFE28B9B),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onEliminarDemo)
+                    .padding(8.dp),
+            )
+        } else {
+            Text(
+                "Simular datos de prueba (Demo)",
+                color = LavandaClara,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onSimularDemo)
+                    .padding(8.dp),
+            )
+        }
         Text(
             "Borrar mi cuenta",
             color = Color(0xFFE28B9B),

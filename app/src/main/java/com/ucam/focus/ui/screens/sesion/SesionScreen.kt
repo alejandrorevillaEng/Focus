@@ -57,10 +57,12 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -104,6 +106,7 @@ import com.ucam.focus.ui.theme.FondoOscuro
 import com.ucam.focus.ui.theme.LavandaClara
 import com.ucam.focus.ui.theme.SuperficieSecundaria
 import com.ucam.focus.ui.theme.TextoSecundario
+import com.ucam.focus.ui.theme.Tinta
 import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -125,6 +128,8 @@ fun SesionScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val hayAcelerometro = rememberHayAcelerometro()
     var demoBocaAbajo by rememberSaveable { mutableStateOf(false) }
+    var mostrandoOpcionesSesion by rememberSaveable { mutableStateOf(false) }
+    var mostrandoHito by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val necesitaPermiso = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -178,11 +183,11 @@ fun SesionScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cabecera(estado, terminar)
+                    Cabecera(estado, terminar, { mostrandoOpcionesSesion = true })
                     Reloj(estado, diametro.coerceAtMost(220.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
-                    FilaControlesReproduccion(estado, alternarModo, terminar)
+                    FilaControlesReproduccion(estado, alternarModo, terminar, { mostrandoHito = true })
                     Avisos(estado, conPermiso)
                     DeslizarParaTerminar(terminar)
                 }
@@ -195,21 +200,47 @@ fun SesionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (compacto) 10.dp else 14.dp),
             ) {
-                Cabecera(estado, terminar, Modifier.fillMaxWidth())
+                Cabecera(estado, terminar, { mostrandoOpcionesSesion = true }, Modifier.fillMaxWidth())
                 PillFaseBadge(estado)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Reloj(estado, diametro)
                 }
-                FilaControlesReproduccion(estado, alternarModo, terminar)
+                FilaControlesReproduccion(estado, alternarModo, terminar, { mostrandoHito = true })
                 Avisos(estado, conPermiso)
                 DeslizarParaTerminar(terminar)
             }
         }
     }
+
+    if (mostrandoOpcionesSesion) {
+        AlertDialog(
+            onDismissRequest = { mostrandoOpcionesSesion = false },
+            containerColor = Tinta.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Opciones de sesión", color = Blanco) },
+            text = { Text("Mantén el móvil boca abajo sobre la mesa para concentración activa. Si necesitas pausar, levántalo. Puedes terminar o saltar fase cuando desees.", color = TextoSecundario) },
+            confirmButton = {
+                TextButton(onClick = { mostrandoOpcionesSesion = false }) { Text("Entendido", color = Coral) }
+            },
+        )
+    }
+
+    if (mostrandoHito) {
+        AlertDialog(
+            onDismissRequest = { mostrandoHito = false },
+            containerColor = Tinta.copy(alpha = 0.96f),
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("¡Hito registrado!", color = Blanco) },
+            text = { Text("Has marcado un hito importante en esta sesión de estudio. ¡Sigue así!", color = TextoSecundario) },
+            confirmButton = {
+                TextButton(onClick = { mostrandoHito = false }) { Text("Genial", color = Coral) }
+            },
+        )
+    }
 }
 
 @Composable
-private fun Cabecera(estado: SesionEstado, onVolver: () -> Unit, modifier: Modifier = Modifier) {
+private fun Cabecera(estado: SesionEstado, onVolver: () -> Unit, onAbrirOpciones: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         BotonRedondo(Icons.AutoMirrored.Rounded.ArrowBack, "Terminar y volver", onClick = onVolver)
         Column(Modifier.weight(1f)) {
@@ -220,7 +251,7 @@ private fun Cabecera(estado: SesionEstado, onVolver: () -> Unit, modifier: Modif
                 color = TextoSecundario,
             )
         }
-        BotonRedondo(Icons.Rounded.Settings, "Opciones", onClick = {})
+        BotonRedondo(Icons.Rounded.Settings, "Opciones", onClick = onAbrirOpciones)
     }
 }
 
@@ -364,6 +395,7 @@ private fun FilaControlesReproduccion(
     estado: SesionEstado,
     onAlternar: () -> Unit,
     onTerminar: () -> Unit,
+    onMarcarHito: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth(),
@@ -374,7 +406,7 @@ private fun FilaControlesReproduccion(
         BotonRedondo(
             icono = Icons.Rounded.Flag,
             descripcion = "Marcador de hito",
-            onClick = {},
+            onClick = onMarcarHito,
             tamano = 48.dp,
             fondo = SuperficieSecundaria,
             tinte = TextoSecundario,

@@ -7,12 +7,14 @@ import com.ucam.focus.data.repository.AsignaturaRepository
 import com.ucam.focus.data.repository.SesionRepository
 import com.ucam.focus.data.repository.UsuarioRepository
 import com.ucam.focus.domain.modelo.AjustesPomodoro
+import com.ucam.focus.domain.modelo.IconoAsignatura
 import com.ucam.focus.domain.reglas.ReglasEstadisticas
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -35,14 +37,15 @@ data class PerfilEstado(
     val ajustes: AjustesPomodoro = AjustesPomodoro(),
     /** Para el botón Estudiar de la barra: la última asignatura usada (o la primera). */
     val ultimaAsignaturaId: Long? = null,
+    val tieneDatosDemo: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PerfilViewModel @Inject constructor(
     private val usuarios: UsuarioRepository,
-    asignaturas: AsignaturaRepository,
-    sesiones: SesionRepository,
+    private val asignaturas: AsignaturaRepository,
+    private val sesiones: SesionRepository,
     private val preferencias: Preferencias,
 ) : ViewModel() {
 
@@ -60,6 +63,7 @@ class PerfilViewModel @Inject constructor(
             ) { usuario, lista, todas, ajustes ->
                 val hoy = LocalDate.now(zona)
                 val dias = ReglasEstadisticas.diasConEstudio(todas, zona)
+                val tieneDemo = lista.any { it.nombre.startsWith("[Demo]") }
                 PerfilEstado(
                     cargando = false,
                     nombre = usuario?.nombre.orEmpty(),
@@ -72,10 +76,76 @@ class PerfilViewModel @Inject constructor(
                     pomodoros = todas.sumOf { it.pomodoros },
                     ajustes = ajustes,
                     ultimaAsignaturaId = todas.maxByOrNull { it.inicio }?.asignaturaId ?: lista.firstOrNull()?.id,
+                    tieneDatosDemo = tieneDemo,
                 )
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PerfilEstado())
+
+    /** Simula datos de prueba coherentes para los últimos 7 días, evitando duplicados. */
+    fun simularDatosDePrueba() {
+        val id = usuarios.usuarioId.value ?: return
+        viewModelScope.launch {
+            val lista = asignaturas.asignaturasDe(id).first()
+            if (lista.any { it.nombre.startsWith("[Demo]") }) return@launch
+
+            // Crear asignaturas demo identificadas
+            val matId = asignaturas.crear(id, "[Demo] Matemáticas", "Cálculo y álgebra", IconoAsignatura.CUBO, 240)
+            val progId = asignaturas.crear(id, "[Demo] Programación", "Algoritmos y Compose", IconoAsignatura.DIANA, 300)
+            val fisId = asignaturas.crear(id, "[Demo] Física", "Mecánica y ondas", IconoAsignatura.MATRAZ, 180)
+
+            val hoy = LocalDate.now(zona)
+
+            // Generar sesiones coherentes en los últimos 7 días (con días de actividad y descanso)
+            // Hace 6 días
+            guardarSesionDemo(progId, hoy.minusDays(6), 90, 3, 1)
+            guardarSesionDemo(matId, hoy.minusDays(6), 60, 2, 0)
+
+            // Hace 5 días: descanso
+
+            // Hace 4 días
+            guardarSesionDemo(matId, hoy.minusDays(4), 45, 2, 0)
+            guardarSesionDemo(fisId, hoy.minusDays(4), 45, 2, 1)
+
+            // Hace 3 días
+            guardarSesionDemo(progId, hoy.minusDays(3), 75, 3, 0)
+
+            // Hace 2 días: descanso
+
+            // Ayer
+            guardarSesionDemo(fisId, hoy.minusDays(1), 60, 2, 0)
+            guardarSesionDemo(matId, hoy.minusDays(1), 30, 1, 0)
+
+            // Hoy
+            guardarSesionDemo(matId, hoy, 50, 2, 0)
+            guardarSesionDemo(progId, hoy, 40, 2, 0)
+        }
+    }
+
+    private suspend fun guardarSesionDemo(asignaturaId: Long, fecha: LocalDate, minutos: Int, pomodoros: Int, interrupciones: Int) {
+        val inicioEpoch = fecha.atTime(10, 0).atZone(zona).toInstant().toEpochMilli()
+        val finEpoch = inicioEpoch + (minutos * 60_000L)
+        sesiones.guardar(
+            asignaturaId = asignaturaId,
+            inicio = inicioEpoch,
+            fin = finEpoch,
+            minutosEstudio = minutos,
+            pomodoros = pomodoros,
+            interrupciones = interrupciones,
+        )
+    }
+
+    /** Elimina exclusivamente los datos demo del usuario actual. */
+    fun eliminarDatosDePrueba() {
+        val id = usuarios.usuarioId.value ?: return
+        viewModelScope.launch {
+            val lista = asignaturas.asignaturasDe(id).first()
+            val demoAsignaturas = lista.filter { it.nombre.startsWith("[Demo]") }
+            for (asig in demoAsignaturas) {
+                asignaturas.eliminar(asig.id)
+            }
+        }
+    }
 
     /** Guarda los tiempos del pomodoro en SharedPreferences (siempre dentro de los límites). */
     fun cambiarAjustes(nuevos: AjustesPomodoro) = preferencias.guardarAjustes(nuevos.limitado())
