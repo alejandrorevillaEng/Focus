@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.ucam.focus.ui.screens.ajustes.AjustesPomodoroScreen
 import com.ucam.focus.ui.screens.detalle.DetalleScreen
 import com.ucam.focus.ui.screens.inicio.InicioScreen
 import com.ucam.focus.ui.screens.login.LoginScreen
@@ -19,26 +20,23 @@ import com.ucam.focus.ui.screens.registro.RegistroScreen
 import com.ucam.focus.ui.screens.sesion.SesionScreen
 
 /**
- * Navegación de toda la app (Navigation 3, Tema 3.2).
- * - La pila (backStack) es nuestra: navegar = backStack.add(destino), volver = removeLastOrNull().
- * - Las pantallas no conocen la navegación: reciben lambdas.
- * - Detalle y Sesion reciben un parámetro: el id de la asignatura.
+ * Navegación de toda la app (Navigation 3).
  */
 @Composable
 fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass) {
-    val backStack = rememberNavBackStack(if (sesionIniciada) Inicio else Login)
+    val backStack = rememberNavBackStack(if (sesionIniciada) Inicio() else Login)
     val ancho = windowSizeClass.widthSizeClass
     val usarRail = ancho != WindowWidthSizeClass.Compact
     val columnas = when (ancho) {
-        WindowWidthSizeClass.Compact -> 2
-        WindowWidthSizeClass.Medium -> 3
-        else -> 4
+        WindowWidthSizeClass.Compact -> 1
+        WindowWidthSizeClass.Medium -> 2
+        else -> 3
     }
 
     // Al entrar o registrarse se va a Inicio; al cerrar sesión, de vuelta al Login.
     LaunchedEffect(sesionIniciada) {
         val enAcceso = backStack.lastOrNull() == Login || backStack.lastOrNull() == Registro
-        if (sesionIniciada && enAcceso) backStack.reemplazarPor(Inicio)
+        if (sesionIniciada && enAcceso) backStack.reemplazarPor(Inicio())
         if (!sesionIniciada && !enAcceso) backStack.reemplazarPor(Login)
     }
 
@@ -52,13 +50,14 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
         entryProvider = entryProvider {
             entry<Login> { LoginScreen(onIrARegistro = { backStack.add(Registro) }) }
             entry<Registro> { RegistroScreen(onVolver = { backStack.removeLastOrNull() }) }
-            entry<Inicio> {
+            entry<Inicio> { clave ->
                 InicioScreen(
+                    abrirDialogoInicial = clave.abrirDialogo,
                     columnas = columnas,
                     usarRail = usarRail,
                     onAbrirAsignatura = { id -> backStack.add(Detalle(asignaturaId = id)) },
                     onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
-                    onAbrirPerfil = { backStack.reemplazarPor(Inicio, Perfil) },
+                    onAbrirPerfil = { backStack.reemplazarPor(Inicio(), Perfil) },
                 )
             }
             entry<Detalle> { clave ->
@@ -74,9 +73,14 @@ fun NavigationWrapper(sesionIniciada: Boolean, windowSizeClass: WindowSizeClass)
             entry<Perfil> {
                 PerfilScreen(
                     usarRail = usarRail,
-                    onInicio = { backStack.reemplazarPor(Inicio) },
+                    onInicio = { backStack.reemplazarPor(Inicio()) },
                     onEstudiar = { id -> backStack.add(Sesion(asignaturaId = id)) },
+                    onCrearAsignatura = { backStack.reemplazarPor(Inicio(abrirDialogo = true)) },
+                    onAbrirAjustes = { backStack.add(AjustesPomodoroNav) },
                 )
+            }
+            entry<AjustesPomodoroNav> {
+                AjustesPomodoroScreen(onVolver = { backStack.removeLastOrNull() })
             }
         },
     )

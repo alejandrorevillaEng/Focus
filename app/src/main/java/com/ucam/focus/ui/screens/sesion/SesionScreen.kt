@@ -6,13 +6,25 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -34,11 +46,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Coffee
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,42 +72,49 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ucam.focus.R
 import com.ucam.focus.domain.modelo.Fase
-import com.ucam.focus.ui.components.Barritas
 import com.ucam.focus.ui.components.BotonRedondo
-import com.ucam.focus.ui.components.Cristal
 import com.ucam.focus.ui.components.DetectorBocaAbajo
-import com.ucam.focus.ui.components.FondoFoto
 import com.ucam.focus.ui.components.MantenerPantallaEncendida
-import com.ucam.focus.ui.components.rememberFondo
 import com.ucam.focus.ui.components.rememberHayAcelerometro
 import com.ucam.focus.ui.theme.Blanco
 import com.ucam.focus.ui.theme.Coral
-import com.ucam.focus.ui.theme.Tinta
+import com.ucam.focus.ui.theme.FondoOscuro
+import com.ucam.focus.ui.theme.LavandaClara
+import com.ucam.focus.ui.theme.SuperficieSecundaria
+import com.ucam.focus.ui.theme.TextoSecundario
 import kotlinx.coroutines.launch
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
-/**
- * Sesión de estudio: el pomodoro solo avanza con el móvil boca abajo.
- * - Sensores: acelerómetro + proximidad (DetectorBocaAbajo).
- * - Pantalla siempre encendida mientras dure la sesión.
- * - Si el móvil no tiene acelerómetro sale un botón para simularlo (modo demo).
- */
+private val FondoEnfoque = Color(0xFF111019)
+private val FondoDescanso = Color(0xFF141322)
+private val FondoPausa = Color(0xFF1A1526)
+private val AcentoEnfoque = Color(0xFFB49AEF)
+private val AcentoDescanso = Color(0xFF9279CE)
+
 @Composable
 fun SesionScreen(
     asignaturaId: Long,
@@ -98,20 +126,13 @@ fun SesionScreen(
     val hayAcelerometro = rememberHayAcelerometro()
     var demoBocaAbajo by rememberSaveable { mutableStateOf(false) }
 
-    // Permiso de notificaciones (Android 13+): se pide al empezar la primera sesión.
-    // Si se deniega, la sesión funciona igual, pero solo con sonido y vibración.
     val context = LocalContext.current
     val necesitaPermiso = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     var conPermiso by remember {
-        mutableStateOf(
-            !necesitaPermiso || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED,
-        )
+        mutableStateOf(!necesitaPermiso || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
     }
     var permisoPedido by rememberSaveable { mutableStateOf(false) }
-    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
-        conPermiso = concedido
-    }
+    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido -> conPermiso = concedido }
     LaunchedEffect(Unit) {
         if (necesitaPermiso && !conPermiso && !permisoPedido) {
             permisoPedido = true
@@ -120,226 +141,347 @@ fun SesionScreen(
     }
 
     MantenerPantallaEncendida()
-    if (hayAcelerometro) {
-        DetectorBocaAbajo(onCambio = viewModel::cambiarBocaAbajo)
-    }
-    // Atrás también guarda lo estudiado antes de salir.
+    if (hayAcelerometro) DetectorBocaAbajo(onCambio = viewModel::cambiarBocaAbajo)
     BackHandler { viewModel.terminar(onSalir) }
 
-    val fondo = when (estado.momento) {
-        Momento.ESTUDIANDO -> R.drawable.sesion_boca_abajo
-        Momento.ESPERANDO, Momento.PAUSA -> R.drawable.sesion_levantado
-        Momento.DESCANSO -> rememberFondo()
+    val colorFondoObjetivo = when (estado.momento) {
+        Momento.DESCANSO -> FondoDescanso
+        Momento.PAUSA -> FondoPausa
+        else -> FondoEnfoque
+    }
+    val colorFondo by animateColorAsState(colorFondoObjetivo, label = "fondo de fase")
+    val terminar = { viewModel.terminar(onSalir) }
+
+    val alternarModo = {
+        demoBocaAbajo = !demoBocaAbajo
+        viewModel.cambiarBocaAbajo(demoBocaAbajo)
     }
 
-    FondoFoto(fondo, apagado = estado.momento == Momento.PAUSA) {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            val apaisado = maxWidth > maxHeight && maxHeight < 480.dp
-            val terminar = { viewModel.terminar(onSalir) }
-            val demo: (() -> Unit)? = if (hayAcelerometro) null else {
-                {
-                    demoBocaAbajo = !demoBocaAbajo
-                    viewModel.cambiarBocaAbajo(demoBocaAbajo)
-                }
-            }
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(colorFondo)
+            .safeDrawingPadding()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val apaisado = maxWidth > maxHeight && maxHeight < 500.dp
+        val compacto = maxHeight < 700.dp
+        val diametro = (maxWidth * if (compacto) 0.86f else 0.90f).coerceAtMost(if (compacto) 300.dp else 330.dp)
 
-            if (apaisado) {
-                // Móvil girado: reloj a la izquierda y avisos a la derecha.
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Cabecera(estado, onVolver = terminar)
-                        Reloj(estado)
-                    }
-                    Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom)) {
-                        Avisos(estado, demo, demoBocaAbajo, conPermiso)
-                        DeslizarParaTerminar(onTerminar = terminar)
-                    }
-                }
-            } else {
-                Column(
-                    Modifier.fillMaxSize().widthIn(max = 520.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Cabecera(estado, onVolver = terminar)
-                    Reloj(estado)
-                    Spacer(Modifier.weight(1f))
-                    Avisos(estado, demo, demoBocaAbajo, conPermiso)
-                    DeslizarParaTerminar(onTerminar = terminar)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Cabecera(estado: SesionEstado, onVolver: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BotonRedondo(Icons.AutoMirrored.Rounded.ArrowBack, "Terminar y volver", onClick = onVolver)
-        Column {
-            Text(estado.nombreAsignatura, style = MaterialTheme.typography.titleMedium)
-            Text(subtitulo(estado), style = MaterialTheme.typography.bodyMedium, color = Blanco.copy(alpha = 0.85f))
-        }
-    }
-}
-
-private fun subtitulo(estado: SesionEstado): String = when (estado.momento) {
-    Momento.PAUSA -> "En pausa"
-    Momento.DESCANSO -> if (estado.fase == Fase.DESCANSO_LARGO) "Descanso largo" else "Descanso corto"
-    else -> "Pomodoro ${estado.pomodoroEnTanda} de ${estado.pomodorosHastaLargo}"
-}
-
-/** Panel de cristal oscuro con la cuenta atrás, el estado y las barritas de la tanda. */
-@Composable
-private fun Reloj(estado: SesionEstado) {
-    Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(30.dp), oscuro = true) {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(mmss(estado.restanteMs), style = MaterialTheme.typography.displayLarge)
+        if (apaisado) {
             Row(
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 900.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 6.dp),
             ) {
-                val color = if (estado.momento == Momento.PAUSA) Coral else Blanco
-                Box(Modifier.size(16.dp).clip(CircleShape).background(color.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cabecera(estado, terminar)
+                    Reloj(estado, diametro.coerceAtMost(220.dp))
                 }
-                Text(textoEstado(estado), style = MaterialTheme.typography.labelLarge)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
+                    FilaControlesReproduccion(estado, alternarModo, terminar)
+                    Avisos(estado, conPermiso)
+                    DeslizarParaTerminar(terminar)
+                }
             }
-            Barritas(estado.progresoTanda, Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp), total = 16, alto = 8.dp)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                repeat(estado.pomodorosHastaLargo) { i ->
-                    Text("${i + 1}", style = MaterialTheme.typography.labelSmall, color = Blanco.copy(alpha = 0.8f))
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 520.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compacto) 10.dp else 14.dp),
+            ) {
+                Cabecera(estado, terminar, Modifier.fillMaxWidth())
+                PillFaseBadge(estado)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Reloj(estado, diametro)
                 }
+                FilaControlesReproduccion(estado, alternarModo, terminar)
+                Avisos(estado, conPermiso)
+                DeslizarParaTerminar(terminar)
             }
         }
     }
 }
 
-private fun textoEstado(estado: SesionEstado): String = when (estado.momento) {
-    Momento.ESTUDIANDO -> "Boca abajo, el tiempo corre"
-    Momento.PAUSA -> "Parado"
-    Momento.DESCANSO -> "Descansa, puedes usar el móvil"
-    Momento.ESPERANDO -> if (estado.pomodorosHechos == 0) "Pon el móvil boca abajo" else "Descanso terminado"
-}
-
-/** Aviso de pausa (en coral), ayuda para empezar, aviso de permiso y botón del modo demo. */
 @Composable
-private fun Avisos(estado: SesionEstado, demo: (() -> Unit)?, demoBocaAbajo: Boolean, conPermiso: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AnimatedVisibility(
-            visible = estado.momento == Momento.PAUSA,
-            enter = fadeIn() + slideInVertically { it / 3 },
-            exit = fadeOut() + slideOutVertically { it / 3 },
-        ) { AvisoPausa(estado) }
-
-        if (estado.momento == Momento.ESPERANDO) {
-            Cristal(Modifier.fillMaxWidth(), oscuro = true) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Blanco), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.ScreenRotation, contentDescription = null, tint = Tinta)
-                    }
-                    Text(
-                        "Deja el móvil boca abajo sobre la mesa y el tiempo empezará a correr.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-        }
-
-        if (!conPermiso && estado.momento == Momento.ESPERANDO) {
+private fun Cabecera(estado: SesionEstado, onVolver: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BotonRedondo(Icons.AutoMirrored.Rounded.ArrowBack, "Terminar y volver", onClick = onVolver)
+        Column(Modifier.weight(1f)) {
+            Text(estado.nombreAsignatura, style = MaterialTheme.typography.titleLarge, color = Blanco, maxLines = 1)
             Text(
-                "Sin permiso de notificaciones: al acabar cada fase solo sonará y vibrará.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Blanco.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                "Pomodoro ${estado.pomodoroEnTanda} de ${estado.pomodorosHastaLargo}",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextoSecundario,
             )
         }
+        BotonRedondo(Icons.Rounded.Settings, "Opciones", onClick = {})
+    }
+}
 
-        if (demo != null) {
-            Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(50), onClick = demo) {
+@Composable
+private fun PillFaseBadge(estado: SesionEstado) {
+    val esDescanso = estado.momento == Momento.DESCANSO
+    val icono = if (esDescanso) Icons.Rounded.Coffee else Icons.Rounded.CenterFocusStrong
+    val texto = when {
+        estado.momento == Momento.PAUSA -> "Pausa"
+        estado.fase == Fase.DESCANSO_LARGO -> "Descanso largo"
+        estado.fase == Fase.DESCANSO_CORTO -> "Descanso corto"
+        else -> "Enfoque"
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = Color(0xFF2C2442),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icono, contentDescription = null, tint = Coral, modifier = Modifier.size(16.dp))
+            Text(texto, color = Blanco, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun Reloj(estado: SesionEstado, diametro: androidx.compose.ui.unit.Dp) {
+    val esDescanso = estado.momento == Momento.DESCANSO
+    val acentoObjetivo = when {
+        estado.momento == Momento.PAUSA -> Coral
+        esDescanso -> AcentoDescanso
+        else -> AcentoEnfoque
+    }
+    val acento by animateColorAsState(acentoObjetivo, label = "color del progreso")
+    val esperando = estado.momento == Momento.ESPERANDO
+    val respiracion = rememberInfiniteTransition(label = "respiracion del reloj")
+    val pulso by respiracion.animateFloat(
+        initialValue = 0.18f, targetValue = 0.38f,
+        animationSpec = infiniteRepeatable(tween(1450), repeatMode = RepeatMode.Reverse),
+        label = "pulso del anillo",
+    )
+    val progresoObjetivo = estado.progresoTanda.coerceIn(0f, 1f).coerceAtLeast(if (esperando) 0.08f else 0.015f)
+    val progreso by animateFloatAsState(progresoObjetivo, animationSpec = spring(stiffness = 180f), label = "progreso")
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(diametro), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Progreso de la tanda: ${(progreso * 100).toInt()}%" }) {
+                val grosor = 14.dp.toPx()
+                val margen = grosor / 2f
+                val tamanoVal = Size(size.width - grosor, size.height - grosor)
+                val offsetVal = Offset(margen, margen)
+
+                drawArc(
+                    acento.copy(alpha = if (esperando) pulso else 0.16f),
+                    -90f, 360f, false,
+                    style = Stroke(grosor, cap = StrokeCap.Round),
+                    topLeft = offsetVal, size = tamanoVal,
+                )
+                drawArc(
+                    acento,
+                    -90f, 360f * progreso, false,
+                    style = Stroke(grosor, cap = StrokeCap.Round),
+                    topLeft = offsetVal, size = tamanoVal,
+                )
+                val angulo = Math.toRadians((-90.0 + 360.0 * progreso).toDouble())
+                val radio = (size.minDimension - grosor) / 2f
+                val centro = Offset(size.width / 2f, size.height / 2f)
+                val extremo = Offset(
+                    centro.x + (cos(angulo) * radio).toFloat(),
+                    centro.y + (sin(angulo) * radio).toFloat(),
+                )
+                drawCircle(acento.copy(alpha = 0.25f), radius = grosor * 1.6f, center = extremo)
+                drawCircle(Color.White, radius = grosor * 0.45f, center = extremo)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SuperficieSecundaria),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.School, contentDescription = null, tint = Coral, modifier = Modifier.size(20.dp))
+                }
+                AnimatedContent(
+                    targetState = mmss(estado.restanteMs),
+                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) },
+                    label = "cambio de segundos",
+                ) { tiempo ->
+                    Text(
+                        tiempo,
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2.5).sp),
+                        color = Blanco,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
                 Text(
-                    if (demoBocaAbajo) "Modo demo: levantar el móvil" else "Modo demo: poner boca abajo",
-                    style = MaterialTheme.typography.labelLarge,
+                    textoSubtituloReloj(estado),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                )
+            }
+        }
+        // Indicadores segmentados por ciclo
+        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(estado.pomodorosHastaLargo) { indice ->
+                val completado = indice < estado.pomodoroEnTanda - 1 || (estado.momento == Momento.DESCANSO && indice == estado.pomodoroEnTanda - 1)
+                val enCurso = indice == estado.pomodoroEnTanda - 1 && estado.momento != Momento.DESCANSO
+                val fondoSeg = when {
+                    completado -> acento
+                    enCurso -> acento.copy(alpha = 0.6f)
+                    else -> Color.White.copy(alpha = 0.12f)
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(fondoSeg),
                 )
             }
         }
     }
 }
 
+private fun textoSubtituloReloj(estado: SesionEstado): String = when (estado.momento) {
+    Momento.ESTUDIANDO -> "Boca abajo · concentración activa"
+    Momento.PAUSA -> "Móvil levantado (pausa)"
+    Momento.DESCANSO -> "Descanso en curso"
+    Momento.ESPERANDO -> "Móvil listo sobre la mesa"
+}
+
+/** Fila de 3 controles calcada de la pantalla 2 de la referencia. */
 @Composable
-private fun AvisoPausa(estado: SesionEstado) {
-    Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(28.dp), oscuro = true) {
-        Column(Modifier.padding(18.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Coral), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = Blanco)
-                }
-                Spacer(Modifier.weight(1f))
-                Text(mmss(estado.restanteMs), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alpha(0.7f))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Has levantado el móvil", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "El tiempo está en pausa. Déjalo boca abajo para seguir.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Blanco.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 4.dp),
+private fun FilaControlesReproduccion(
+    estado: SesionEstado,
+    onAlternar: () -> Unit,
+    onTerminar: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Izquierda: Marcador/Bandera
+        BotonRedondo(
+            icono = Icons.Rounded.Flag,
+            descripcion = "Marcador de hito",
+            onClick = {},
+            tamano = 48.dp,
+            fondo = SuperficieSecundaria,
+            tinte = TextoSecundario,
+        )
+
+        // Centro: Botón circular gigante Lavanda (Pausa/Reanudar)
+        val estaCorriendo = estado.momento == Momento.ESTUDIANDO
+        Box(
+            Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(Coral)
+                .clickable(role = Role.Button, onClick = onAlternar),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (estaCorriendo) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = if (estaCorriendo) "Pausar" else "Reanudar",
+                tint = FondoOscuro,
+                modifier = Modifier.size(30.dp),
             )
-            // Una rayita por cada vez que se ha levantado en esta sesión.
-            val huecos = maxOf(3, estado.interrupciones).coerceAtMost(8)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp).semantics {
-                    contentDescription = "Levantado ${estado.interrupciones} veces"
-                },
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                repeat(huecos) { i ->
-                    Box(
-                        Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(5.dp))
-                            .background(if (i < estado.interrupciones) Coral else Color.White.copy(alpha = 0.25f)),
+        }
+
+        // Derecha: Siguiente fase / Terminar
+        BotonRedondo(
+            icono = Icons.Rounded.SkipNext,
+            descripcion = "Siguiente fase",
+            onClick = onTerminar,
+            tamano = 48.dp,
+            fondo = SuperficieSecundaria,
+            tinte = TextoSecundario,
+        )
+    }
+}
+
+@Composable
+private fun Avisos(estado: SesionEstado, conPermiso: Boolean) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        AnimatedVisibility(estado.momento == Momento.PAUSA, enter = fadeIn() + slideInVertically { it / 4 }, exit = fadeOut() + slideOutVertically { it / 4 }) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = Coral.copy(alpha = 0.15f)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(Icons.Rounded.PhoneAndroid, null, tint = Coral, modifier = Modifier.size(26.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Has levantado el móvil", color = Blanco, style = MaterialTheme.typography.titleSmall)
+                        Text("Déjalo boca abajo para reanudar el enfoque.", color = TextoSecundario, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("${estado.interrupciones}", color = Coral, style = MaterialTheme.typography.headlineMedium)
+                }
+            }
+        }
+        AnimatedVisibility(estado.momento == Momento.ESPERANDO, enter = fadeIn(), exit = fadeOut()) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = SuperficieSecundaria) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(Icons.Rounded.ScreenRotation, null, tint = Coral, modifier = Modifier.size(24.dp))
+                    Text(
+                        "Deja el móvil boca abajo sobre la mesa para iniciar el temporizador.",
+                        color = Blanco,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
         }
+        if (!conPermiso && estado.momento == Momento.ESPERANDO) {
+            Text("Sin permiso de notificaciones: la alarma sonará y vibrará al terminar cada fase.", Modifier.fillMaxWidth(), color = TextoSecundario, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        }
     }
 }
 
-/** Píldora de cristal: se arrastra el círculo blanco hasta el final para terminar. */
 @Composable
 private fun DeslizarParaTerminar(onTerminar: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val circulo = 48.dp
+    val circulo = 46.dp
     val circuloPx = with(LocalDensity.current) { circulo.toPx() }
     var recorrido by remember { mutableFloatStateOf(0f) }
     var x by remember { mutableFloatStateOf(0f) }
     val avance = if (recorrido > 0f) x / recorrido else 0f
 
-    Cristal(Modifier.fillMaxWidth().height(60.dp), forma = RoundedCornerShape(50), oscuro = true) {
+    Surface(
+        Modifier
+            .fillMaxWidth()
+            .height(58.dp),
+        shape = RoundedCornerShape(50),
+        color = SuperficieSecundaria,
+    ) {
         Box(
-            Modifier.fillMaxSize().padding(6.dp).onSizeChanged { recorrido = it.width - circuloPx },
+            Modifier
+                .fillMaxSize()
+                .padding(6.dp)
+                .onSizeChanged { recorrido = (it.width - circuloPx).coerceAtLeast(0f) },
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                "Desliza para terminar",
+                "Desliza para terminar la sesión",
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = circulo)
+                    .alpha(1f - avance),
+                color = TextoSecundario,
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(start = circulo).alpha(1f - avance),
             )
             Box(
                 Modifier
                     .offset { IntOffset(x.roundToInt(), 0) }
                     .size(circulo)
                     .clip(CircleShape)
-                    .background(Blanco)
+                    .background(Coral)
                     .draggable(
                         orientation = Orientation.Horizontal,
                         state = rememberDraggableState { delta -> x = (x + delta).coerceIn(0f, recorrido) },
@@ -353,12 +495,14 @@ private fun DeslizarParaTerminar(onTerminar: () -> Unit) {
                         },
                     ),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Stop, contentDescription = "Terminar sesión", tint = Tinta) }
+            ) {
+                Icon(Icons.Rounded.Stop, contentDescription = "Terminar sesión", tint = FondoOscuro)
+            }
         }
     }
 }
 
 private fun mmss(ms: Long): String {
-    val segundos = (ms + 999) / 1000 // redondeo hacia arriba: 24:59,4 se ve 25:00
+    val segundos = (ms + 999) / 1000
     return "%02d:%02d".format(segundos / 60, segundos % 60)
 }

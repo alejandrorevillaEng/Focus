@@ -1,8 +1,16 @@
 package com.ucam.focus.ui.screens.perfil
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,9 +31,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,39 +52,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ucam.focus.R
-import com.ucam.focus.domain.modelo.AjustesPomodoro
 import com.ucam.focus.domain.reglas.ReglasEstadisticas
 import com.ucam.focus.ui.components.BarraInferior
 import com.ucam.focus.ui.components.BotonBlanco
-import com.ucam.focus.ui.components.BotonRedondo
 import com.ucam.focus.ui.components.ConfirmarBorrado
 import com.ucam.focus.ui.components.Cristal
 import com.ucam.focus.ui.components.FondoFoto
-import com.ucam.focus.ui.components.GraficoSemana
+import com.ucam.focus.ui.components.GraficoLineaCurva
 import com.ucam.focus.ui.components.Pestana
 import com.ucam.focus.ui.components.horas
 import com.ucam.focus.ui.components.rememberFondo
 import com.ucam.focus.ui.theme.Blanco
 import com.ucam.focus.ui.theme.Coral
+import com.ucam.focus.ui.theme.LavandaClara
+import com.ucam.focus.ui.theme.SuperficieSecundaria
+import com.ucam.focus.ui.theme.TextoSecundario
 
-/**
- * Perfil: gráfico de la semana (Canvas), racha, totales, tiempos del pomodoro y la cuenta.
- * En pantallas anchas se reparte en dos columnas (diseño adaptativo).
- */
 @Composable
 fun PerfilScreen(
     usarRail: Boolean,
     onInicio: () -> Unit,
     onEstudiar: (Long) -> Unit,
+    onCrearAsignatura: () -> Unit,
+    onAbrirAjustes: () -> Unit = {},
     viewModel: PerfilViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -75,43 +92,54 @@ fun PerfilScreen(
 
     FondoFoto(rememberFondo()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val dosColumnas = maxWidth >= 720.dp
+            val dosColumnas = maxWidth >= 760.dp
             val relleno = PaddingValues(
-                start = if (usarRail) 96.dp else 18.dp,
-                end = 18.dp,
-                top = margenes.calculateTopPadding() + 12.dp,
-                bottom = margenes.calculateBottomPadding() + if (usarRail) 18.dp else 96.dp,
+                start = if (usarRail) 100.dp else 20.dp,
+                end = 20.dp,
+                top = margenes.calculateTopPadding() + 16.dp,
+                bottom = margenes.calculateBottomPadding() + if (usarRail) 30.dp else 145.dp,
             )
-            val estadisticas: @Composable () -> Unit = {
-                Cabecera(estado.nombre, estado.email)
-                Semana(estado)
-                Datos(estado)
-            }
-            val ajustes: @Composable () -> Unit = {
-                Ajustes(estado.ajustes, onCambiar = viewModel::cambiarAjustes, onRestablecer = viewModel::restablecerAjustes)
-                Cuenta(onCerrarSesion = viewModel::cerrarSesion, onBorrar = { borrando = true })
-            }
-
-            if (dosColumnas) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Columna(Modifier.weight(1f), relleno.sinFinal()) { estadisticas() }
-                    Columna(Modifier.weight(1f), relleno.sinInicio()) {
-                        Spacer(Modifier.height(4.dp))
-                        ajustes()
+            AnimatedContent(
+                targetState = estado.cargando,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+                label = "carga perfil",
+            ) { cargando ->
+                if (cargando) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            CircularProgressIndicator(color = Coral, strokeWidth = 2.5.dp)
+                            Text("Preparando tu progreso…", color = TextoSecundario, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
-                }
-            } else {
-                Columna(Modifier.fillMaxSize().widthIn(max = 640.dp).align(Alignment.TopCenter), relleno) {
-                    estadisticas()
-                    ajustes()
+                } else {
+                    if (dosColumnas) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            ColumnaScroll(Modifier.weight(1f), relleno.sinFinal()) {
+                                CabeceraPerfil(estado.nombre, estado.email, onAbrirAjustes)
+                                CuadriculaLogros(estado)
+                                HeroActividad(estado)
+                            }
+                            ColumnaScroll(Modifier.weight(1f), relleno.sinInicio()) {
+                                ListaOpcionesAcceso(onAbrirAjustes)
+                                Cuenta(viewModel::cerrarSesion) { borrando = true }
+                            }
+                        }
+                    } else {
+                        ColumnaScroll(Modifier.fillMaxSize().widthIn(max = 600.dp).align(Alignment.TopCenter), relleno) {
+                            CabeceraPerfil(estado.nombre, estado.email, onAbrirAjustes)
+                            CuadriculaLogros(estado)
+                            HeroActividad(estado)
+                            ListaOpcionesAcceso(onAbrirAjustes)
+                            Cuenta(viewModel::cerrarSesion) { borrando = true }
+                        }
+                    }
                 }
             }
         }
-
         BarraInferior(
             actual = Pestana.PERFIL,
             onInicio = onInicio,
-            onEstudiar = { estado.ultimaAsignaturaId?.let(onEstudiar) ?: onInicio() },
+            onEstudiar = { estado.ultimaAsignaturaId?.let(onEstudiar) ?: onCrearAsignatura() },
             onPerfil = {},
             vertical = usarRail,
             modifier = Modifier
@@ -121,160 +149,210 @@ fun PerfilScreen(
         )
     }
 
-    if (borrando) {
-        ConfirmarBorrado(
-            titulo = "¿Borrar tu cuenta?",
-            texto = "Se borrarán tus asignaturas y todas tus sesiones. No se puede deshacer.",
-            onBorrar = { borrando = false; viewModel.borrarCuenta() },
-            onCancelar = { borrando = false },
-        )
-    }
+    if (borrando) ConfirmarBorrado(
+        titulo = "¿Borrar tu cuenta?",
+        texto = "Se borrarán tus asignaturas y todas tus sesiones. No se puede deshacer.",
+        onBorrar = { borrando = false; viewModel.borrarCuenta() },
+        onCancelar = { borrando = false },
+    )
 }
 
 @Composable
-private fun Columna(modifier: Modifier, relleno: PaddingValues, contenido: @Composable () -> Unit) {
-    // El relleno va dentro del scroll: así el contenido pasa por debajo de la barra y no se corta.
-    Column(modifier.verticalScroll(rememberScrollState()).padding(relleno), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun ColumnaScroll(modifier: Modifier, relleno: PaddingValues, contenido: @Composable () -> Unit) {
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(relleno),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
         contenido()
+        Spacer(Modifier.height(30.dp))
     }
 }
 
 @Composable
-private fun Cabecera(nombre: String, email: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Cristal(Modifier.size(64.dp), forma = CircleShape) {
-            Text(
-                nombre.take(1).uppercase().ifEmpty { "·" },
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-        Column {
-            Text(nombre, style = MaterialTheme.typography.headlineSmall)
-            Text(email, style = MaterialTheme.typography.bodyMedium, color = Blanco.copy(alpha = 0.85f))
-        }
-    }
-}
-
-@Composable
-private fun Semana(estado: PerfilEstado) {
-    Cristal(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                Text("Últimos 7 días", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    ReglasEstadisticas.formatoDuracion(estado.ultimos7Dias.sum()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Blanco.copy(alpha = 0.9f),
-                )
+private fun CabeceraPerfil(nombre: String, email: String, onAbrirAjustes: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Mi perfil", style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), color = Blanco)
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(SuperficieSecundaria)
+                    .clickable(onClick = onAbrirAjustes),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Ajustes", tint = Blanco, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.height(10.dp))
-            GraficoSemana(estado.ultimos7Dias, estado.hoy, Modifier.fillMaxWidth().height(170.dp))
-            Text(
-                if (estado.ultimos7Dias.sum() == 0) "Esta semana aún no has estudiado. ¡A por el primer pomodoro!"
-                else "La línea discontinua es tu media diaria.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Blanco.copy(alpha = 0.75f),
-                modifier = Modifier.padding(top = 6.dp),
-            )
         }
-    }
-}
-
-@Composable
-private fun Datos(estado: PerfilEstado) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dato(R.drawable.icono_fire, "${estado.racha}", if (estado.racha == 1) "día seguido" else "días seguidos", Modifier.weight(1f))
-            Dato(R.drawable.icono_trophy, "${estado.mejorRacha}", "de récord", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dato(R.drawable.icono_clock, horas(estado.minutosTotales), "horas en total", Modifier.weight(1f))
-            Dato(R.drawable.icono_target, "${estado.pomodoros}", "pomodoros", Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun Dato(@DrawableRes icono: Int, valor: String, texto: String, modifier: Modifier) {
-    Cristal(modifier.height(84.dp)) {
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp).clearAndSetSemantics { contentDescription = "$valor $texto" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Box(
+            Modifier
+                .size(76.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF332A4A)),
+            contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(icono), contentDescription = null, modifier = Modifier.size(48.dp))
-            Column {
-                Text(valor, style = MaterialTheme.typography.headlineSmall)
-                Text(texto, style = MaterialTheme.typography.bodySmall, color = Blanco.copy(alpha = 0.85f))
+            Text(nombre.take(1).uppercase().ifEmpty { "A" }, style = MaterialTheme.typography.displayMedium, color = LavandaClara, fontWeight = FontWeight.Bold)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(nombre.ifBlank { "Usuario" }, style = MaterialTheme.typography.titleLarge, color = Blanco, fontWeight = FontWeight.Bold)
+            Text(email.ifBlank { "usuario@ucam.edu" }, style = MaterialTheme.typography.bodyMedium, color = TextoSecundario)
+        }
+    }
+}
+
+@Composable
+private fun CuadriculaLogros(estado: PerfilEstado) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TarjetaLogro(Icons.Rounded.Whatshot, "${estado.racha}", if (estado.racha == 1) "día seguido" else "días seguidos", Modifier.weight(1f))
+            TarjetaLogro(Icons.Rounded.EmojiEvents, "${estado.mejorRacha}", "días récord", Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TarjetaLogro(Icons.Rounded.AccessTime, horas(estado.minutosTotales), "horas estudiadas", Modifier.weight(1f))
+            TarjetaLogro(Icons.Rounded.Timer, "${estado.pomodoros}", "pomodoros", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun TarjetaLogro(icono: ImageVector, valor: String, texto: String, modifier: Modifier) {
+    Cristal(modifier, forma = RoundedCornerShape(22.dp), oscuro = true) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF2E2742)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icono, contentDescription = null, tint = Coral, modifier = Modifier.size(20.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(valor, style = MaterialTheme.typography.titleLarge, color = Blanco, fontWeight = FontWeight.Bold)
+                Text(texto, style = MaterialTheme.typography.labelSmall, color = TextoSecundario, maxLines = 1)
             }
         }
     }
 }
 
-/** Tiempos del pomodoro guardados en SharedPreferences. */
 @Composable
-private fun Ajustes(ajustes: AjustesPomodoro, onCambiar: (AjustesPomodoro) -> Unit, onRestablecer: () -> Unit) {
-    Text("Pomodoro", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
-    Cristal(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Paso("Estudio", ajustes.minEstudio, paso = 5) { onCambiar(ajustes.copy(minEstudio = it)) }
-            Paso("Descanso corto", ajustes.minDescansoCorto, paso = 1) { onCambiar(ajustes.copy(minDescansoCorto = it)) }
-            Paso("Descanso largo", ajustes.minDescansoLargo, paso = 5) { onCambiar(ajustes.copy(minDescansoLargo = it)) }
-            Text(
-                "Descanso largo cada ${ajustes.pomodorosHastaLargo} pomodoros.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Blanco.copy(alpha = 0.8f),
-                modifier = Modifier.padding(vertical = 6.dp),
-            )
+private fun HeroActividad(estado: PerfilEstado) {
+    val total = estado.ultimos7Dias.sum()
+    val objetivo = 240
+    val progreso by animateFloatAsState((total.toFloat() / objetivo).coerceIn(0f, 1f), tween(900, easing = FastOutSlowInEasing), label = "progreso semanal")
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Tu progreso", style = MaterialTheme.typography.titleLarge, color = Blanco)
+            Surface(shape = RoundedCornerShape(50), color = SuperficieSecundaria) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Semanal", color = TextoSecundario, style = MaterialTheme.typography.labelMedium)
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(16.dp))
+                }
+            }
         }
-    }
-    if (ajustes != AjustesPomodoro()) {
-        Cristal(forma = RoundedCornerShape(50), onClick = onRestablecer) {
-            Text("Volver a 25 / 5 / 15", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+        Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(24.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GraficoLineaCurva(estado.ultimos7Dias, estado.hoy, Modifier.fillMaxWidth().height(150.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (total == 0) "Tu primera sesión empieza aquí." else "${ReglasEstadisticas.formatoDuracion(total)} estudiados esta semana",
+                        color = TextoSecundario,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text("${(progreso * 100).toInt()}%", color = Coral, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }
 
-/** Fila con − valor + para cambiar unos minutos. */
 @Composable
-private fun Paso(nombre: String, minutos: Int, paso: Int, onCambio: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        BotonRedondo(Icons.Rounded.Remove, "Menos minutos de $nombre", onClick = { onCambio(minutos - paso) }, tamano = 38.dp)
-        Text(
-            "$minutos min",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.widthIn(min = 76.dp).padding(horizontal = 8.dp),
-            textAlign = TextAlign.Center,
+private fun ListaOpcionesAcceso(onAbrirAjustes: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TarjetaOpcion(
+            icono = Icons.Rounded.Settings,
+            titulo = "Ajustes de pomodoro",
+            subtitulo = "Personaliza la duración de cada fase",
+            onClick = onAbrirAjustes,
         )
-        BotonRedondo(Icons.Rounded.Add, "Más minutos de $nombre", onClick = { onCambio(minutos + paso) }, tamano = 38.dp)
+        TarjetaOpcion(
+            icono = Icons.Rounded.Tune,
+            titulo = "Preferencias",
+            subtitulo = "Notificaciones, sonidos y vibración",
+            onClick = {},
+        )
+        TarjetaOpcion(
+            icono = Icons.Rounded.ManageAccounts,
+            titulo = "Configuración de cuenta",
+            subtitulo = "Gestión de perfil y credenciales",
+            onClick = {},
+        )
+    }
+}
+
+@Composable
+private fun TarjetaOpcion(
+    icono: ImageVector,
+    titulo: String,
+    subtitulo: String,
+    onClick: () -> Unit,
+) {
+    Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(22.dp), oscuro = true, onClick = onClick) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF2E2742)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icono, contentDescription = null, tint = Coral, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium, color = Blanco)
+                Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
 @Composable
 private fun Cuenta(onCerrarSesion: () -> Unit, onBorrar: () -> Unit) {
-    Text("Cuenta", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
-    BotonBlanco("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, onClick = onCerrarSesion)
-    Cristal(forma = RoundedCornerShape(50), oscuro = true, onClick = onBorrar) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Cuenta", style = MaterialTheme.typography.titleLarge, color = Blanco)
+        BotonBlanco("Cerrar sesión", Icons.AutoMirrored.Rounded.Logout, onClick = onCerrarSesion)
         Text(
             "Borrar mi cuenta",
+            color = Color(0xFFE28B9B),
             style = MaterialTheme.typography.labelLarge,
-            color = Coral,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onBorrar)
+                .padding(8.dp),
         )
     }
 }
 
-/** En dos columnas, el margen derecho solo lo lleva la de la derecha y el izquierdo la de la izquierda. */
-private fun PaddingValues.sinFinal() = PaddingValues(
-    start = calculateLeftPadding(LayoutDirection.Ltr),
-    top = calculateTopPadding(),
-    bottom = calculateBottomPadding(),
-)
-
-private fun PaddingValues.sinInicio() = PaddingValues(
-    end = calculateRightPadding(LayoutDirection.Ltr),
-    top = calculateTopPadding(),
-    bottom = calculateBottomPadding(),
-)
+private fun PaddingValues.sinFinal() = PaddingValues(start = calculateLeftPadding(LayoutDirection.Ltr), top = calculateTopPadding(), bottom = calculateBottomPadding())
+private fun PaddingValues.sinInicio() = PaddingValues(end = calculateRightPadding(LayoutDirection.Ltr), top = calculateTopPadding(), bottom = calculateBottomPadding())

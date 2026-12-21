@@ -12,6 +12,13 @@ class AjustesTest {
     }
 
     @Test
+    fun `la tanda de pomodoros se mantiene entre dos y ocho`() {
+        assertEquals(2, AjustesPomodoro(pomodorosHastaLargo = 0).limitado().pomodorosHastaLargo)
+        assertEquals(8, AjustesPomodoro(pomodorosHastaLargo = 12).limitado().pomodorosHastaLargo)
+        assertEquals(6, AjustesPomodoro(pomodorosHastaLargo = 6).limitado().pomodorosHastaLargo)
+    }
+
+    @Test
     fun `los ajustes no se salen de los limites`() {
         assertEquals(AjustesPomodoro(5, 1, 5), AjustesPomodoro(0, 0, 0).limitado())
         assertEquals(AjustesPomodoro(60, 15, 30), AjustesPomodoro(90, 20, 45).limitado())

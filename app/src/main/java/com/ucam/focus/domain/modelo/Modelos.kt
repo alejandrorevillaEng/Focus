@@ -46,6 +46,7 @@ data class AjustesPomodoro(
         minEstudio = minEstudio.coerceIn(5, 60),
         minDescansoCorto = minDescansoCorto.coerceIn(1, 15),
         minDescansoLargo = minDescansoLargo.coerceIn(5, 30),
+        pomodorosHastaLargo = pomodorosHastaLargo.coerceIn(2, 8),
     )
 }
 

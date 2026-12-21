@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,7 +31,9 @@ class UsuarioRepository @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val usuarioActual: Flow<Usuario?> = preferencias.usuarioId.flatMapLatest { id ->
-        if (id == null) flowOf(null) else usuarioDao.observarPorId(id).map { it?.toDomain() }
+        if (id == null || id <= 0L) flowOf(null) else usuarioDao.observarPorId(id)
+            .map { it?.toDomain() }
+            .onEach { usuario -> if (usuario == null && preferencias.usuarioId.value == id) preferencias.cerrarSesion() }
     }
 
     suspend fun registrar(nombre: String, email: String, contrasena: String): Result<Usuario> = runCatching {

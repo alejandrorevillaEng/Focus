@@ -1,7 +1,9 @@
 package com.ucam.focus.ui.screens.detalle
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -19,12 +22,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,33 +43,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ucam.focus.domain.modelo.Sesion
 import com.ucam.focus.domain.reglas.ReglasEstadisticas
 import com.ucam.focus.ui.components.AsignaturaDialog
-import com.ucam.focus.ui.components.Barritas
 import com.ucam.focus.ui.components.BotonBlanco
 import com.ucam.focus.ui.components.BotonRedondo
 import com.ucam.focus.ui.components.ConfirmarBorrado
 import com.ucam.focus.ui.components.Cristal
 import com.ucam.focus.ui.components.DatosAsignatura
 import com.ucam.focus.ui.components.FondoFoto
-import com.ucam.focus.ui.components.IconoCirculo
-import com.ucam.focus.ui.components.imagen
+import com.ucam.focus.ui.components.GraficoSemana
 import com.ucam.focus.ui.components.rememberFondo
+import com.ucam.focus.ui.components.vector
 import com.ucam.focus.ui.theme.Blanco
-import com.ucam.focus.ui.theme.Cifra
+import com.ucam.focus.ui.theme.Coral
+import com.ucam.focus.ui.theme.LavandaClara
+import com.ucam.focus.ui.theme.SuperficieSecundaria
+import com.ucam.focus.ui.theme.TextoSecundario
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Detalle de una asignatura: sus números y la lista de sesiones en una LazyColumn (Tema 3.3). */
+enum class FiltroGrafico { SEMANA, MES, TODO }
+
 @Composable
 fun DetalleScreen(
     asignaturaId: Long,
@@ -72,19 +86,23 @@ fun DetalleScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var editando by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
+    var filtro by rememberSaveable { mutableStateOf(FiltroGrafico.SEMANA) }
     val margenes = WindowInsets.safeDrawing.asPaddingValues()
     val asignatura = estado.asignatura
 
     FondoFoto(rememberFondo()) {
         LazyColumn(
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = margenes.calculateTopPadding() + 10.dp,
-                bottom = margenes.calculateBottomPadding() + 96.dp,
+                start = 18.dp,
+                end = 18.dp,
+                top = margenes.calculateTopPadding() + 12.dp,
+                bottom = margenes.calculateBottomPadding() + 140.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize().widthIn(max = 640.dp).align(Alignment.TopCenter),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 640.dp)
+                .align(Alignment.TopCenter),
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,59 +114,88 @@ fun DetalleScreen(
             }
             if (asignatura != null) {
                 item {
-                    Image(
-                        painterResource(asignatura.icono.imagen()),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).size(170.dp).rotate(-8f),
-                    )
-                }
-                item {
-                    Column {
-                        Text(asignatura.nombre, style = MaterialTheme.typography.headlineMedium)
-                        if (asignatura.descripcion.isNotBlank()) {
-                            Text(asignatura.descripcion, style = MaterialTheme.typography.bodyMedium, color = Blanco.copy(alpha = 0.9f))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color(0xFF332A4A)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(asignatura.icono.vector(), contentDescription = null, tint = LavandaClara, modifier = Modifier.size(34.dp))
                         }
-                    }
-                }
-                item {
-                    Cristal(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text("Esta semana", style = MaterialTheme.typography.labelMedium, color = Blanco.copy(alpha = 0.85f))
-                            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(ReglasEstadisticas.formatoDuracion(estado.minutosSemana), style = MaterialTheme.typography.headlineSmall)
-                                Text(
-                                    "de ${ReglasEstadisticas.formatoDuracion(asignatura.objetivoSemanalMin)} que te pusiste",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Blanco.copy(alpha = 0.85f),
-                                    modifier = Modifier.padding(bottom = 4.dp),
-                                )
-                            }
-                            Spacer(Modifier.size(8.dp))
-                            Barritas(estado.minutosSemana.toFloat() / asignatura.objetivoSemanalMin.coerceAtLeast(1), alto = 18.dp)
-                        }
-                    }
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Dato("Pomodoros", "${estado.pomodoros}", "en total", Icons.Rounded.Timer, Modifier.weight(1f))
-                        Dato("Levantado", "${estado.interrupciones}", "veces", Icons.Rounded.PhoneAndroid, Modifier.weight(1f))
-                    }
-                }
-                item {
-                    Text("Sesiones", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
-                }
-                if (estado.sesiones.isEmpty()) {
-                    item {
-                        Cristal(Modifier.fillMaxWidth(), oscuro = true) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(asignatura.nombre, style = MaterialTheme.typography.headlineMedium, color = Blanco, fontWeight = FontWeight.Bold)
                             Text(
-                                "Todavía no has estudiado esta asignatura. Pulsa «Empezar a estudiar» y pon el móvil boca abajo.",
+                                "${ReglasEstadisticas.formatoDuracion(estado.minutosSemana)} esta semana",
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp),
+                                color = TextoSecundario,
                             )
                         }
                     }
                 }
-                items(estado.sesiones, key = { it.id }) { sesion -> FilaSesion(sesion) }
+                item {
+                    FiltrosSegmentados(actual = filtro, onSeleccionar = { filtro = it })
+                }
+                item {
+                    Cristal(Modifier.fillMaxWidth(), forma = RoundedCornerShape(24.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GraficoSemana(
+                                minutos = ReglasEstadisticas.minutosPorDia(estado.sesiones, java.time.LocalDate.now(), ZoneId.systemDefault()),
+                                hoy = java.time.LocalDate.now(),
+                                modifier = Modifier.fillMaxWidth().height(150.dp),
+                            )
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MicroDato(Icons.Rounded.AccessTime, ReglasEstadisticas.formatoDuracion(estado.minutosSemana), "totales", Modifier.weight(1f))
+                        MicroDato(Icons.Rounded.EmojiEvents, "${estado.pomodoros}", "pomodoros", Modifier.weight(1f))
+                        MicroDato(Icons.Rounded.BarChart, "${estado.sesiones.size}", "sesiones", Modifier.weight(1f))
+                    }
+                }
+                item {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Historial de sesiones", style = MaterialTheme.typography.titleLarge, color = Blanco, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(20.dp))
+                    }
+                }
+                if (estado.sesiones.isEmpty()) {
+                    item {
+                        Cristal(Modifier.fillMaxWidth(), oscuro = true, forma = RoundedCornerShape(22.dp)) {
+                            Row(
+                                Modifier.padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(SuperficieSecundaria),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Coral, modifier = Modifier.size(22.dp))
+                                }
+                                Text("Aún no hay sesiones", style = MaterialTheme.typography.titleMedium, color = TextoSecundario)
+                            }
+                        }
+                    }
+                }
+                items(estado.sesiones, key = { it.id }) { sesion -> FilaSesionItem(sesion) }
             }
         }
 
@@ -181,17 +228,50 @@ fun DetalleScreen(
 }
 
 @Composable
-private fun Dato(titulo: String, valor: String, unidad: String, icono: ImageVector, modifier: Modifier) {
-    Cristal(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(titulo, style = MaterialTheme.typography.bodySmall)
-                IconoCirculo(icono, tamano = 32.dp)
-            }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(valor, style = Cifra)
-                Text(unidad, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 4.dp))
-            }
+private fun FiltrosSegmentados(actual: FiltroGrafico, onSeleccionar: (FiltroGrafico) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = SuperficieSecundaria,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FiltroItem("Semana", actual == FiltroGrafico.SEMANA, Modifier.weight(1f)) { onSeleccionar(FiltroGrafico.SEMANA) }
+            FiltroItem("Mes", actual == FiltroGrafico.MES, Modifier.weight(1f)) { onSeleccionar(FiltroGrafico.MES) }
+            FiltroItem("Todo", actual == FiltroGrafico.TODO, Modifier.weight(1f)) { onSeleccionar(FiltroGrafico.TODO) }
+        }
+    }
+}
+
+@Composable
+private fun FiltroItem(texto: String, seleccionado: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (seleccionado) Color(0xFF3B3056) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto,
+            color = if (seleccionado) Blanco else TextoSecundario,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun MicroDato(icono: ImageVector, valor: String, etiqueta: String, modifier: Modifier) {
+    Cristal(modifier, forma = RoundedCornerShape(20.dp), oscuro = true) {
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icono, contentDescription = null, tint = Coral, modifier = Modifier.size(20.dp))
+            Text(valor, style = MaterialTheme.typography.titleMedium, color = Blanco, fontWeight = FontWeight.Bold)
+            Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = TextoSecundario)
         }
     }
 }
@@ -201,28 +281,27 @@ private val formatoMes = DateTimeFormatter.ofPattern("MMM", Locale.forLanguageTa
 private val formatoHora = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("es"))
 
 @Composable
-private fun FilaSesion(sesion: Sesion) {
+private fun FilaSesionItem(sesion: Sesion) {
     val fecha = Instant.ofEpochMilli(sesion.inicio).atZone(ZoneId.systemDefault())
     Cristal(Modifier.fillMaxWidth(), oscuro = true, forma = RoundedCornerShape(20.dp)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Cristal(Modifier.size(48.dp), forma = RoundedCornerShape(14.dp)) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(fecha.format(formatoDia), style = MaterialTheme.typography.titleMedium)
-                    Text(fecha.format(formatoMes), style = MaterialTheme.typography.labelSmall)
+                    Text(fecha.format(formatoDia), style = MaterialTheme.typography.titleMedium, color = Blanco, fontWeight = FontWeight.Bold)
+                    Text(fecha.format(formatoMes), style = MaterialTheme.typography.labelSmall, color = TextoSecundario)
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text("Desde las ${fecha.format(formatoHora)}", style = MaterialTheme.typography.titleSmall)
+                Text("Desde las ${fecha.format(formatoHora)}", style = MaterialTheme.typography.titleSmall, color = Blanco, fontWeight = FontWeight.Bold)
                 val levantado = when (sesion.interrupciones) {
                     0 -> "sin levantarlo"
                     1 -> "lo levantaste 1 vez"
                     else -> "lo levantaste ${sesion.interrupciones} veces"
                 }
                 val pomodoros = if (sesion.pomodoros == 1) "1 pomodoro" else "${sesion.pomodoros} pomodoros"
-                Text("$pomodoros, $levantado", style = MaterialTheme.typography.bodySmall, color = Blanco.copy(alpha = 0.8f))
+                Text("$pomodoros, $levantado", style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
             }
-            Text(ReglasEstadisticas.formatoDuracion(sesion.minutosEstudio), style = MaterialTheme.typography.titleSmall)
+            Text(ReglasEstadisticas.formatoDuracion(sesion.minutosEstudio), style = MaterialTheme.typography.titleMedium, color = Coral, fontWeight = FontWeight.Bold)
         }
     }
 }
-

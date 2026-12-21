@@ -23,6 +23,7 @@ import com.ucam.focus.domain.reglas.ReglasEstadisticas
 import com.ucam.focus.ui.theme.BarraVacia
 import com.ucam.focus.ui.theme.Blanco
 import com.ucam.focus.ui.theme.Figtree
+import com.ucam.focus.ui.theme.Coral
 import java.time.LocalDate
 import java.time.format.TextStyle as EstiloFecha
 import java.util.Locale
@@ -50,6 +51,7 @@ fun GraficoSemana(minutos: List<Int>, hoy: LocalDate, modifier: Modifier = Modif
     }
 
     Canvas(modifier.semantics { contentDescription = "Minutos de estudio de los últimos 7 días: $resumen" }) {
+        if (minutos.isEmpty()) return@Canvas
         val altoEtiqueta = 22.dp.toPx()
         val altoValor = 18.dp.toPx()
         val altoUtil = size.height - altoEtiqueta - altoValor
@@ -78,13 +80,22 @@ fun GraficoSemana(minutos: List<Int>, hoy: LocalDate, modifier: Modifier = Modif
             if (valor > 0) {
                 val alto = (altoUtil * valor / maximo * crecer.value).coerceAtLeast(ancho * 0.3f)
                 drawRoundRect(
-                    color = if (esHoy) Blanco else Blanco.copy(alpha = 0.55f),
+                    color = if (esHoy) Coral else Coral.copy(alpha = 0.68f),
                     topLeft = Offset(x, base - alto),
                     size = Size(ancho, alto),
                     cornerRadius = radio,
                 )
                 val texto = medidor.measure(etiquetaMinutos(valor), estiloValor)
                 drawText(texto, topLeft = Offset(x + (ancho - texto.size.width) / 2, base - alto - texto.size.height - 2.dp.toPx()))
+            } else {
+                // Un pequeño punto de actividad hace que los días vacíos no parezcan
+                // columnas rotas o deshabilitadas cuando la cuenta aún es nueva.
+                drawRoundRect(
+                    color = Coral.copy(alpha = 0.24f),
+                    topLeft = Offset(x, base - 5.dp.toPx()),
+                    size = Size(ancho, 5.dp.toPx()),
+                    cornerRadius = CornerRadius(5.dp.toPx()),
+                )
             }
             val inicial = dias[i].dayOfWeek.getDisplayName(EstiloFecha.NARROW, Locale.forLanguageTag("es")).uppercase()
             val etiqueta = medidor.measure(inicial, if (esHoy) estiloDia.copy(color = Blanco) else estiloDia)

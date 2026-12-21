@@ -1,5 +1,7 @@
 package com.ucam.focus.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +26,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ucam.focus.ui.theme.BarraVacia
-import com.ucam.focus.ui.theme.Blanco
-import com.ucam.focus.ui.theme.Tinta
+import com.ucam.focus.ui.theme.Coral
+import com.ucam.focus.ui.theme.FondoOscuro
+import com.ucam.focus.ui.theme.SuperficieSecundaria
+import com.ucam.focus.ui.theme.TextoPrincipal
 
-/** Botón principal: píldora blanca con un círculo para el icono (Estudiar, Empezar a estudiar). */
 @Composable
 fun BotonBlanco(
     texto: String,
@@ -38,23 +41,24 @@ fun BotonBlanco(
 ) {
     Row(
         modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (activado) Blanco else Blanco.copy(alpha = 0.5f))
+            .height(54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (activado) Coral else Coral.copy(alpha = 0.40f))
             .clickable(enabled = activado, role = Role.Button, onClick = onClick)
-            .padding(start = 6.dp, end = 20.dp),
+            .padding(start = 12.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(Tinta.copy(alpha = 0.1f)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(FondoOscuro.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(icono, contentDescription = null, tint = Tinta, modifier = Modifier.size(20.dp)) }
-        Text(texto, color = Tinta, style = MaterialTheme.typography.labelLarge)
+        ) {
+            Icon(icono, contentDescription = null, tint = FondoOscuro, modifier = Modifier.size(20.dp))
+        }
+        Text(texto, color = FondoOscuro, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/** Botón redondo negro con icono blanco, como los del diseño de referencia. */
 @Composable
 fun BotonRedondo(
     icono: ImageVector,
@@ -62,46 +66,39 @@ fun BotonRedondo(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tamano: Dp = 44.dp,
-    fondo: Color = Tinta,
-    tinte: Color = Blanco,
+    fondo: Color = SuperficieSecundaria,
+    tinte: Color = TextoPrincipal,
 ) {
     Box(
-        modifier
-            .size(tamano)
-            .clip(CircleShape)
-            .background(fondo)
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier.size(tamano).clip(CircleShape).background(fondo).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icono, contentDescription = descripcion, tint = tinte, modifier = Modifier.size(20.dp)) }
-}
-
-/** Círculo negro con icono, solo decorativo (no se puede pulsar). */
-@Composable
-fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, tamano: Dp = 44.dp) {
-    Box(modifier.size(tamano).clip(CircleShape).background(Tinta), contentAlignment = Alignment.Center) {
-        Icon(icono, contentDescription = null, tint = Blanco, modifier = Modifier.size(tamano * 0.5f))
+    ) {
+        Icon(icono, contentDescription = descripcion, tint = tinte, modifier = Modifier.size(20.dp))
     }
 }
 
-/**
- * Barritas de progreso: [total] rayitas y se rellenan en blanco según [progreso] (0 a 1).
- */
 @Composable
-fun Barritas(
-    progreso: Float,
-    modifier: Modifier = Modifier,
-    total: Int = 20,
-    alto: Dp = 14.dp,
-) {
-    val llenas = (progreso.coerceIn(0f, 1f) * total).toInt()
+fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, tamano: Dp = 44.dp) {
+    Box(
+        modifier.size(tamano).clip(RoundedCornerShape(14.dp)).background(SuperficieSecundaria),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icono, contentDescription = null, tint = Coral, modifier = Modifier.size(tamano * 0.48f))
+    }
+}
+
+@Composable
+fun Barritas(progreso: Float, modifier: Modifier = Modifier, total: Int = 20, alto: Dp = 8.dp) {
+    val animado = animateFloatAsState(progreso.coerceIn(0f, 1f), tween(700), label = "progreso por segmentos").value
+    val llenas = (animado * total).toInt()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         repeat(total) { i ->
             Box(
                 Modifier
                     .weight(1f)
                     .height(alto)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (i < llenas) Blanco else BarraVacia),
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (i < llenas) Coral else BarraVacia),
             )
         }
     }

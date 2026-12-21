@@ -1,6 +1,9 @@
 package com.ucam.focus.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -19,6 +23,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -44,9 +60,10 @@ import com.ucam.focus.ui.theme.BarraVacia
 import com.ucam.focus.ui.theme.Blanco
 import com.ucam.focus.ui.theme.Cifra
 import com.ucam.focus.ui.theme.Coral
+import com.ucam.focus.ui.theme.CoralSuave
 import com.ucam.focus.ui.theme.Tinta
 
-/** Icono 3D (3dicons) de cada tipo de asignatura. */
+/** Iconografía vectorial Material: sencilla, consistente y sin ilustraciones 3D. */
 @DrawableRes
 fun IconoAsignatura.imagen(): Int = when (this) {
     IconoAsignatura.MOVIL -> R.drawable.icono_mobile
@@ -59,6 +76,17 @@ fun IconoAsignatura.imagen(): Int = when (this) {
     IconoAsignatura.DIANA -> R.drawable.icono_target
 }
 
+fun IconoAsignatura.vector() = when (this) {
+    IconoAsignatura.MOVIL -> Icons.Rounded.PhoneAndroid
+    IconoAsignatura.CUBO -> Icons.Rounded.Category
+    IconoAsignatura.ESCUDO -> Icons.Rounded.Security
+    IconoAsignatura.BOMBILLA -> Icons.Rounded.Lightbulb
+    IconoAsignatura.MATRAZ -> Icons.Rounded.Science
+    IconoAsignatura.CARPETA -> Icons.Rounded.Folder
+    IconoAsignatura.LUPA -> Icons.Rounded.Search
+    IconoAsignatura.DIANA -> Icons.Rounded.TrackChanges
+}
+
 /** Horas con una coma decimal: 12,5 h. */
 fun horas(minutos: Int): String {
     val h = minutos / 60.0
@@ -66,8 +94,7 @@ fun horas(minutos: Int): String {
 }
 
 /**
- * Tarjeta de cristal de una asignatura, con su icono 3D saliéndose por arriba.
- * La barrita de abajo es lo que lleva esta semana frente a su objetivo.
+ * Tarjeta de asignatura con iconografía Material y progreso semanal.
  */
 @Composable
 fun TarjetaAsignatura(
@@ -78,39 +105,35 @@ fun TarjetaAsignatura(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.padding(top = 44.dp)) {
-        Cristal(Modifier.fillMaxWidth().height(124.dp), onClick = onClick) {
-            Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                Text(nombre, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val progresoAnimado by animateFloatAsState(
+        targetValue = progresoSemana.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 850),
+        label = "progreso de asignatura",
+    )
+    Cristal(modifier.fillMaxWidth().height(112.dp).animateContentSize(), onClick = onClick, forma = RoundedCornerShape(22.dp), oscuro = true) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF302B3D)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icono.vector(), contentDescription = null, tint = CoralSuave, modifier = Modifier.size(23.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(nombre, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(horas(minutosTotales), style = Cifra)
-                    Text("horas", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 4.dp))
+                    Text("h acumuladas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Box(
-                    Modifier
-                        .padding(top = 6.dp)
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(BarraVacia),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(progresoSemana.coerceIn(0f, 1f))
-                            .height(4.dp)
-                            .background(Blanco),
-                    )
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(BarraVacia)) {
+                    Box(Modifier.fillMaxWidth(progresoAnimado).height(4.dp).clip(CircleShape).background(Coral))
                 }
             }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = "Abrir $nombre", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
         }
-        Image(
-            painter = painterResource(icono.imagen()),
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 6.dp, y = (-44).dp)
-                .size(96.dp),
-        )
     }
 }
 
@@ -129,7 +152,7 @@ private fun SelectorIcono(elegido: IconoAsignatura, onElegir: (IconoAsignatura) 
                     .clickable(role = Role.RadioButton) { onElegir(icono) },
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(icono.imagen()), contentDescription = icono.name.lowercase(), modifier = Modifier.size(42.dp))
+                Icon(icono.vector(), contentDescription = icono.name.lowercase(), tint = if (activo) Color(0xFFD0C2F0) else Blanco, modifier = Modifier.size(27.dp))
             }
         }
     }
