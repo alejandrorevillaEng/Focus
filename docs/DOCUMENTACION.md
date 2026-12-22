@@ -1,10 +1,8 @@
 # Focus: documentación de la práctica final
 
 **Asignatura:** Aplicaciones para dispositivos móviles (UCAM)
-**Autor:** Alejandro Revilla Blanco
+**Autores:** Marcos Guerrero Ortiz, Samuel Bernabeu Ruiz, Alejandro Revilla Blanco y Juan Francisco Navarro Cruz
 **Repositorio:** https://github.com/alejandrorevillaEng/Focus
-
-> Borrador. Revisa y completa los apartados marcados como *pendiente* antes de pasarlo a PDF.
 
 ## 1. Introducción
 
@@ -18,7 +16,22 @@ Focus es un pomodoro que solo avanza con el móvil **boca abajo**. Mientras estu
 
 ## 2. Diseño
 
+### Correspondencia con los requisitos de la práctica
+
+| Requisito | Implementación en Focus |
+|---|---|
+| Interfaz móvil | Jetpack Compose y Material 3. |
+| Navegación | Navigation 3 con seis destinos; detalle y sesión reciben el identificador de asignatura. |
+| Gestión del estado | ViewModels con estado inmutable expuesto mediante `StateFlow`. |
+| Listas | Cuadrícula de asignaturas y lista de sesiones. |
+| Arquitectura y persistencia | MVVM, repositorios, Room y SharedPreferences. |
+| Inyección de dependencias | Hilt. |
+| Funcionalidades avanzadas | Sensores, notificaciones, sonido y vibración, y gráfico dibujado con Canvas. |
+| Diseño adaptativo | Diseños compactos, medianos y expandidos para móvil, orientación horizontal y tablet. |
+
 ### Pantallas
+
+Las capturas del repositorio (`docs/capturas/`) muestran las pantallas principales.
 
 | Pantalla | Qué muestra | Componente principal |
 |---|---|---|
@@ -113,7 +126,14 @@ erDiagram
 
 ## 4. División del trabajo
 
-_(pendiente: indicar si es individual o en grupo y quién hizo qué)_
+El proyecto se realizó en grupo. Según indica el equipo, todos sus integrantes participaron en las distintas partes de la aplicación, sin una división exclusiva por módulos.
+
+| Integrante | Participación |
+|---|---|
+| Marcos Guerrero Ortiz | Colaboración en diseño, desarrollo, revisión y documentación. |
+| Samuel Bernabeu Ruiz | Colaboración en diseño, desarrollo, revisión y documentación. |
+| Alejandro Revilla Blanco | Colaboración en diseño, desarrollo, revisión y documentación. |
+| Juan Francisco Navarro Cruz | Colaboración en diseño, desarrollo, revisión y documentación. |
 
 ## 5. Desarrollo
 
@@ -160,10 +180,9 @@ UI (Compose)  →  ViewModel (StateFlow)  →  Repositorio  →  Room / SharedPr
 
 ### Pruebas
 
-- **19 tests unitarios** de las reglas: temporizador, sensor, estadísticas, validaciones, contraseñas y ajustes.
-- Probado en el emulador Pixel 3a (API 35) en vertical, en horizontal y con tamaño de tablet.
-- Los sensores se probaron con los sensores virtuales del emulador (acelerómetro y proximidad).
-- _(pendiente: probarlo en un móvil real)_
+El proyecto incluye 19 pruebas unitarias para las reglas del temporizador, los sensores, las estadísticas, las validaciones y los ajustes. El equipo indica que las ejecutó y que la aplicación se probó en un emulador Android.
+
+La tarea de pruebas unitarias se ejecuta con `gradlew.bat testDebugUnitTest` en Windows. Las pruebas de sensores pueden reproducirse con los sensores virtuales del emulador.
 
 ## 6. Problemas y soluciones
 
@@ -197,27 +216,17 @@ UI (Compose)  →  ViewModel (StateFlow)  →  Repositorio  →  Room / SharedPr
 
 ## 8. Conclusiones y vías futuras
 
-_(pendiente: tus conclusiones personales)_
+Focus integra interfaz declarativa, persistencia local, temporización y sensores en una aplicación orientada al estudio. El diseño boca abajo convierte una regla sencilla en una interacción que distingue el tiempo de estudio de las interrupciones.
 
-Ideas para seguir:
-- Servicio en primer plano para que la sesión siga con la pantalla apagada.
-- Modo "no molestar" automático al poner el móvil boca abajo.
-- Widget con la racha y los minutos de hoy.
-- Retos con amigos y sincronización en la nube.
-- Estadísticas por asignatura a lo largo del cuatrimestre.
+La arquitectura separa la interfaz, las reglas de dominio y el acceso a datos, lo que facilita mantener y ampliar el proyecto.
+
+La práctica permitió al equipo reunir los contenidos de la asignatura en una aplicación completa. Una futura versión podría mantener la sesión en segundo plano, añadir sincronización entre dispositivos y ampliar las pruebas de interfaz.
 
 ## 9. Uso de la IA
 
-_(pendiente: revisa y ajusta con tus palabras)_
+Durante el desarrollo se utilizó Claude (Anthropic) como asistente de inteligencia artificial. El borrador técnico del equipo registra su uso para apoyar la ideación y el diseño, generar y revisar código, resolver problemas de configuración, preparar elementos visuales con Blender y redactar documentación.
 
-Se ha usado Claude (Anthropic) como asistente durante el desarrollo:
-- Proponer ideas de app y comparar diseños antes de elegir.
-- Generar la estructura del proyecto y buena parte del código.
-- Montar y renderizar la escena 3D en Blender.
-- Resolver errores de compilación y de configuración.
-- Probar la app en el emulador y redactar este borrador.
-
-Todo el código se ha revisado, compilado y probado en el emulador.
+La aplicación y sus decisiones técnicas son responsabilidad del equipo. Sus integrantes deben revisar el código incorporado y poder explicar cómo funciona.
 
 ## Créditos
 

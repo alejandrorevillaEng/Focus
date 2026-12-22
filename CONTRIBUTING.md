@@ -45,7 +45,7 @@ También vale **Extended controls → Virtual sensors** en el emulador.
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" push app\build\outputs\apk\debug\app-debug.apk /sdcard/Download/Focus.apk
 ```
 
-En `Focus.apk` (raíz del proyecto) hay una copia del APK de la última compilación, pero se regenera al compilar.
+El APK generado está en `app\build\outputs\apk\debug\app-debug.apk` y no se sube al repositorio (está en `.gitignore`).
 
 ## Mapa del código
 
@@ -95,12 +95,6 @@ Tests en `app/src/test/java/com/ucam/focus/`. La memoria de la práctica está e
 - No se suben nunca: `local.properties`, APKs, keystores ni la carpeta `build/` (ya están en `.gitignore`).
 - Si el cambio se ve, actualiza `docs/DOCUMENTACION.md` y las capturas de `docs/capturas/`.
 
-## Estado y pendientes
+## Estado
 
-Lee el apartado "Lista para terminar" y el estado actual en la nota del proyecto (bóveda de Obsidian de Alejandro, nota `Práctica final Android - Focus`). Resumen:
-
-- Decidir el aviso al levantar el móvil (sonido, vibración más larga o ambas).
-- Probar en móvil real: arranque boca abajo, pausa al levantar, campana, vibración y notificación.
-- Probar editar y borrar una asignatura.
-- Repetir capturas con la tipografía nueva.
-- Completar la memoria y el guion de la presentación.
+La práctica está completa y documentada en `docs/DOCUMENTACION.md` y en el PDF de entrega. Como mejoras futuras quedan el servicio en primer plano para mantener la sesión en segundo plano, la sincronización entre dispositivos y las pruebas de interfaz.
