@@ -98,6 +98,6 @@ Tests unitarios:
 
 Código bajo licencia MIT (ver [LICENSE](LICENSE)). Las fuentes y las imágenes tienen sus propias licencias libres, detalladas en [docs/CREDITOS.md](docs/CREDITOS.md).
 
-## Autor
+## Autores
 
-Alejandro Revilla Blanco
+Marcos Guerrero Ortiz, Samuel Bernabeu Ruiz, Alejandro Revilla Blanco y Juan Francisco Navarro Cruz

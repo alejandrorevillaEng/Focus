@@ -66,12 +66,12 @@ flowchart LR
 
 ### Estilo
 
-- **Fotos del cielo** a pantalla completa que cambian según la hora: amanecer, día, atardecer y noche.
-- **Paneles de cristal esmerilado** encima de la foto. Material 3 con tema oscuro propio.
-- **Colores:** todo en blanco (botones, barras y puntos de estado) y coral suave `#FF8A8A` solo para las alertas.
-- **Iconos 3D** para las asignaturas y los logros.
-- **Letras:** Bricolage Grotesque para títulos y números grandes, y Figtree para el texto. Son fuentes variables: un solo archivo con todos los grosores.
-- **Pantalla de sesión:** una mesa con el móvil boca abajo, montada y renderizada en Blender con modelos libres. Al levantarlo, la escena cambia y se apaga.
+- **Tema oscuro Midnight & Lavender:** fondo tinta con un degradado ambiental lavanda muy sutil y superficies mate en grafito violáceo, sin fotos ni cristal.
+- **Color:** lavanda como acento principal para acciones, progreso y selección; texto blanco roto y gris lavanda para textos secundarios.
+- **Tarjetas y paneles** con esquinas redondeadas y contraste por tono, sin bordes ni sombras pesadas.
+- **Iconos** vectoriales de Material para asignaturas, racha, logros y acciones.
+- **Tipografía:** sans serif del sistema, con títulos y números grandes en negrita.
+- **Pantalla de sesión:** anillo de progreso grande con indicador animado, fase actual, estado del sensor y barritas de los 4 pomodoros; al levantar el móvil la sesión pasa a pausa.
 
 ### Diseño adaptativo
 
@@ -79,9 +79,9 @@ flowchart LR
 
 | Tamaño | Navegación | Inicio | Perfil | Sesión |
 |---|---|---|---|---|
-| Compact (móvil vertical) | Barra flotante abajo | 2 columnas | 1 columna | Reloj arriba, avisos abajo |
-| Medium (móvil horizontal) | Barra lateral | 3 columnas | 2 columnas | Reloj a la izquierda, avisos a la derecha |
-| Expanded (tablet) | Barra lateral | 4 columnas | 2 columnas | Reloj arriba, avisos abajo |
+| Compact (móvil vertical) | Barra flotante abajo | 1 columna | 1 columna | Reloj arriba, avisos abajo |
+| Medium (móvil horizontal) | Barra lateral | 2 columnas | Diseño en dos columnas | Reloj a la izquierda, avisos a la derecha |
+| Expanded (tablet) | Barra lateral | 3 columnas | Diseño en dos columnas | Reloj arriba, avisos abajo |
 
 ## 3. Base de datos
 
@@ -203,7 +203,7 @@ La tarea de pruebas unitarias se ejecuta con `gradlew.bat testDebugUnitTest` en 
 **Fuertes**
 - Idea sencilla y fácil de enseñar: das la vuelta al móvil y el tiempo corre.
 - Usa el hardware del móvil para algo útil, no solo de adorno.
-- Diseño propio y cuidado: fotos según la hora, paneles de cristal y escena 3D.
+- Diseño propio y cuidado: paleta oscura Midnight & Lavender, gráfico de línea y tarjetas limpias.
 - Arquitectura limpia, con las reglas separadas y probadas.
 - Funciona sin conexión: todo es local.
 - Se adapta a móvil vertical, horizontal y tablet.
