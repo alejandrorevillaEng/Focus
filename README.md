@@ -6,7 +6,7 @@ Práctica final de **Aplicaciones para dispositivos móviles** (UCAM, curso 2026
 
 | Inicio | Detalle | Sesión | Perfil |
 |---|---|---|---|
-| ![Inicio](docs/capturas/inicio.png) | ![Detalle](docs/capturas/detalle.png) | ![Sesión boca abajo](docs/capturas/sesion-boca-abajo.png) | ![Perfil](docs/capturas/perfil.png) |
+| ![Inicio](docs/capturas/inicio.png) | ![Detalle](docs/capturas/detalle.png) | ![Sesión](docs/capturas/sesion-pausa.png) | ![Perfil](docs/capturas/perfil.png) |
 
 ## Qué hace
 
@@ -16,9 +16,9 @@ Práctica final de **Aplicaciones para dispositivos móviles** (UCAM, curso 2026
 - **Sesión:** pomodoro de 25 minutos que solo corre boca abajo. Los descansos (5 minutos, y 15 cada 4 pomodoros) corren solos.
 - **Perfil:** gráfico de los últimos 7 días, racha, récord, horas totales, ajustes del pomodoro, cerrar sesión y borrar cuenta.
 
-| Esperando | Pausa | Descanso | Notificación |
-|---|---|---|---|
-| ![Esperando](docs/capturas/sesion-esperando.png) | ![Pausa](docs/capturas/sesion-pausa.png) | ![Descanso](docs/capturas/sesion-descanso.png) | ![Notificación](docs/capturas/notificacion-pomodoro.png) |
+| Esperando | Pausa | Nueva asignatura |
+|---|---|---|
+| ![Esperando](docs/capturas/sesion-esperando.png) | ![Pausa](docs/capturas/sesion-pausa.png) | ![Nueva asignatura](docs/capturas/nueva-asignatura.png) |
 
 ## Funcionalidades avanzadas
 
@@ -61,12 +61,8 @@ La sesión iniciada y los tiempos del pomodoro van en **SharedPreferences**.
 
 `calculateWindowSizeClass` elige el diseño:
 
-- **Compact** (móvil en vertical): barra flotante abajo y 2 columnas.
-- **Medium y Expanded** (horizontal, tablet): barra lateral, 3 o 4 columnas en Inicio y Perfil a dos columnas.
-
-| Móvil en horizontal | Tablet |
-|---|---|
-| ![Perfil en horizontal](docs/capturas/perfil-horizontal.png) | ![Tablet](docs/capturas/tablet-perfil.png) |
+- **Compact** (móvil en vertical): barra flotante abajo.
+- **Medium y Expanded** (horizontal, tablet): barra lateral y una distribución más ancha.
 
 ## Tecnologías
 
